@@ -2,7 +2,7 @@
 
 import { actionResponse, ActionResult } from '@/lib/action-response';
 import { isAdmin } from '@/lib/auth/server';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import { orders as ordersSchema, pricingPlans as pricingPlansSchema, user as userSchema } from '@/lib/db/schema';
 import { getErrorMessage } from '@/lib/error-utils';
 import { ONE_TIME_ORDER_TYPES, SUBSCRIPTION_ORDER_TYPES } from '@/lib/payments/provider-utils';
@@ -50,6 +50,9 @@ export const getOverviewStats = async (): Promise<ActionResult<IOverviewStats>> 
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.');
   }
+
+  const db = getDb();
+
   try {
     const now = new Date();
     const todayStart = new Date(
@@ -229,6 +232,9 @@ export const getDailyGrowthStats = async (
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.');
   }
+
+  const db = getDb();
+
   try {
     const now = new Date();
     let startDate: Date;

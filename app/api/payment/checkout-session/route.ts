@@ -4,7 +4,7 @@ import { getSession } from '@/lib/auth/server';
 import {
   createCreemCheckoutSession
 } from '@/lib/creem/client';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import { pricingPlans as pricingPlansSchema } from '@/lib/db/schema';
 import { getErrorMessage } from '@/lib/error-utils';
 import { getURL } from '@/lib/url';
@@ -19,6 +19,8 @@ type RequestData = {
 };
 
 export async function POST(req: Request) {
+  const db = getDb();
+
   const session = await getSession();
   const user = session?.user;
   if (!user) {

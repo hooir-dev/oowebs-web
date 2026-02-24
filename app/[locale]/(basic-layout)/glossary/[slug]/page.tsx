@@ -1,4 +1,3 @@
-import { listPublishedPostsAction } from "@/actions/posts/posts";
 import { getViewCountAction } from "@/actions/posts/views";
 import { ContentRestrictionMessage } from "@/components/cms/ContentRestrictionMessage";
 import { POST_CONFIGS } from "@/components/cms/post-config";
@@ -19,7 +18,8 @@ import { getTranslations } from "next-intl/server";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
-export const dynamicParams = true;
+// export const dynamicParams = true;
+export const dynamic = "force-dynamic";
 
 type Params = Promise<{
   locale: string;
@@ -316,29 +316,29 @@ const GlossaryEntryCard = ({ post }: { post: PostBase }) => (
   <PostCard post={post} baseUrl="/glossary" />
 );
 
-export async function generateStaticParams() {
-  const allParams: { locale: string; slug: string }[] = [];
+// export async function generateStaticParams() {
+//   const allParams: { locale: string; slug: string }[] = [];
 
-  for (const locale of LOCALES) {
-    const serverResult = await listPublishedPostsAction({
-      locale: locale,
-      pageSize: 1000,
-      postType: "glossary",
-    });
-    if (serverResult.success && serverResult.data?.posts) {
-      serverResult.data.posts.forEach((post: { slug: string | null }) => {
-        const slugPart = post.slug
-          ?.replace(/^\//, "")
-          .replace(/^glossary\//, "");
-        if (slugPart) {
-          allParams.push({ locale, slug: slugPart });
-        }
-      });
-    }
-  }
+//   for (const locale of LOCALES) {
+//     const serverResult = await listPublishedPostsAction({
+//       locale: locale,
+//       pageSize: 1000,
+//       postType: "glossary",
+//     });
+//     if (serverResult.success && serverResult.data?.posts) {
+//       serverResult.data.posts.forEach((post: { slug: string | null }) => {
+//         const slugPart = post.slug
+//           ?.replace(/^\//, "")
+//           .replace(/^glossary\//, "");
+//         if (slugPart) {
+//           allParams.push({ locale, slug: slugPart });
+//         }
+//       });
+//     }
+//   }
 
-  const uniqueParams = Array.from(
-    new Map(allParams.map((p) => [`${p.locale}-${p.slug}`, p])).values()
-  );
-  return uniqueParams;
-}
+//   const uniqueParams = Array.from(
+//     new Map(allParams.map((p) => [`${p.locale}-${p.slug}`, p])).values()
+//   );
+//   return uniqueParams;
+// }

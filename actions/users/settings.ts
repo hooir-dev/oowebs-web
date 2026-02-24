@@ -8,7 +8,7 @@ import {
   serverUploadFile,
 } from "@/lib/cloudflare/r2";
 import { generateR2Key } from "@/lib/cloudflare/r2-utils";
-import { db } from "@/lib/db";
+import { getDb } from '@/lib/db';
 import { user as userSchema } from "@/lib/db/schema";
 import { getErrorMessage } from "@/lib/error-utils";
 import {
@@ -32,6 +32,8 @@ export async function updateUserSettingsAction({
   formData,
   locale = DEFAULT_LOCALE,
 }: UpdateUserSettingsParams) {
+  const db = getDb();
+
   try {
     const session = await getSession()
     const authUser = session?.user;

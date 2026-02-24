@@ -3,7 +3,7 @@
  */
 
 import { apiResponse } from '@/lib/api-response';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import { orders as ordersSchema, subscriptions as subscriptionsSchema } from '@/lib/db/schema';
 import { and, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
@@ -20,6 +20,8 @@ export async function getSubscriptionByIdAndUser(
   subscriptionId: string,
   userId: string
 ): Promise<SubscriptionData | null> {
+  const db = getDb();
+
   const [subscription] = await db
     .select({
       id: subscriptionsSchema.id,
@@ -47,6 +49,8 @@ export async function getOrderByProviderAndUser(
   providerOrderId: string,
   userId: string
 ): Promise<OrderData | null> {
+  const db = getDb();
+
   const [order] = await db
     .select({
       id: ordersSchema.id,

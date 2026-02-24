@@ -9,7 +9,7 @@ import {
   CreemSubscriptionUpdateEvent,
   CreemTransaction
 } from '@/lib/creem/types';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import {
   orders as ordersSchema,
   pricingPlans as pricingPlansSchema, subscriptions as subscriptionsSchema
@@ -33,6 +33,8 @@ import { eq, InferInsertModel } from 'drizzle-orm';
 export async function handleCreemPaymentSucceeded(
   payload: CreemCheckoutCompletedEvent
 ) {
+  const db = getDb();
+
   const payment = payload.object;
 
   const metadata = payment.metadata ?? {};
@@ -109,6 +111,8 @@ export async function handleCreemPaymentSucceeded(
 export async function handleCreemInvoicePaid(
   payload: CreemSubscriptionPaidEvent
 ) {
+  const db = getDb();
+
   const subscription = payload.object;
   const metadata = subscription.metadata ?? {};
 
@@ -215,6 +219,8 @@ export async function handleCreemSubscriptionUpdated(
   payload: CreemSubscriptionUpdateEvent | CreemSubscriptionActiveEvent | CreemSubscriptionExpiredEvent | CreemSubscriptionCanceledEvent,
   isDeleted: boolean = false
 ) {
+  const db = getDb();
+
   const subscription = payload.object
   const subscriptionId = subscription?.id;
   const customerId = subscription?.customer?.id;
@@ -252,6 +258,8 @@ export async function handleCreemSubscriptionUpdated(
 export async function handleCreemPaymentRefunded(
   payload: CreemRefundCreatedEvent
 ) {
+  const db = getDb();
+
   const refund = payload.object;
   const refundId = refund.id;
   const orderId = refund.order.id;

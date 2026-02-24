@@ -11,7 +11,7 @@
  * 注文作成、冪等性チェック、通貨変換などの一般的なパターンをカプセル化します。
  */
 
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import { orders as ordersSchema, PaymentProvider } from '@/lib/db/schema';
 import { ORDER_TYPES } from '@/lib/payments/provider-utils';
 import type {
@@ -73,6 +73,8 @@ export async function createOrderWithIdempotency(
   orderData: OrderInsertData,
   idempotencyKey: string
 ): Promise<CreateOrderResult> {
+  const db = getDb()
+
   // Idempotency check
   const existingOrder = await db
     .select({ id: ordersSchema.id })
@@ -115,6 +117,8 @@ export async function findOriginalOrderForRefund(
   provider: PaymentProvider,
   paymentIntentId: string
 ) {
+  const db = getDb();
+
   // For Stripe, we search by stripePaymentIntentId
   // For Creem, we search by providerOrderId
   const originalOrderResults = await db
@@ -151,6 +155,8 @@ export async function updateOrderStatusAfterRefund(
   refundedAmount: number,
   originalAmount: number
 ) {
+  const db = getDb();
+
   const isFullRefund = Math.abs(refundedAmount) === originalAmount;
 
   await db
@@ -170,6 +176,8 @@ export async function refundOrderExists(
   provider: PaymentProvider,
   refundId: string
 ): Promise<boolean> {
+  const db = getDb()
+
   const existingRefund = await db
     .select({ id: ordersSchema.id })
     .from(ordersSchema)

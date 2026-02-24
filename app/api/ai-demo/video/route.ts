@@ -1,8 +1,8 @@
-import { submitVideoGeneration } from "@/lib/ai/video";
 import { VIDEO_MODELS } from "@/config/ai-models";
 import { validateProviderKey } from "@/config/ai-providers";
-import { getSession } from "@/lib/auth/server";
+import { submitVideoGeneration } from "@/lib/ai/video";
 import { apiResponse } from "@/lib/api-response";
+import { getSession } from "@/lib/auth/server";
 import { z } from "zod";
 
 // TODO [Auth]: Verify user session before accepting the task.
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     if (!session?.user) {
       return apiResponse.unauthorized("Please sign in to use the AI demo.");
     }
-    if (session.user.role !== "admin") {
+    if ((session.user as unknown as { role: string }).role !== "admin") {
       return apiResponse.forbidden("Admin privileges required.");
     }
 
@@ -82,6 +82,12 @@ export async function POST(req: Request) {
       return apiResponse.serverError(keyCheck.error!);
     }
 
+    // Get CF execution context so we can register the background task with
+    // ctx.waitUntil() — required on Cloudflare Workers to keep the runtime
+    // alive after the response is sent.
+    const { getCloudflareContext } = require('@opennextjs/cloudflare');
+    const { ctx } = await getCloudflareContext({ async: true });
+
     const { taskId } = await submitVideoGeneration({
       prompt: input.prompt,
       provider: input.provider,
@@ -96,7 +102,7 @@ export async function POST(req: Request) {
       cameraFixed: input.cameraFixed,
       seed: input.seed,
       mode: input.mode,
-    });
+    }, ctx);
 
     return apiResponse.success({ taskId });
   } catch (error: any) {

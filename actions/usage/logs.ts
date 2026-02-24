@@ -2,7 +2,7 @@
 
 import { actionResponse } from '@/lib/action-response';
 import { getSession } from '@/lib/auth/server';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import { creditLogs as creditLogsSchema } from '@/lib/db/schema';
 import { getErrorMessage } from '@/lib/error-utils';
 import { count, desc, eq } from 'drizzle-orm';
@@ -34,6 +34,8 @@ export async function getCreditLogs({
   const session = await getSession()
   const user = session?.user;
   if (!user) return actionResponse.unauthorized();
+
+  const db = getDb();
 
   try {
     const whereClause = eq(creditLogsSchema.userId, user.id);

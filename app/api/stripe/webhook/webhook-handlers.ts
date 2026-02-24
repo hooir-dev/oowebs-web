@@ -5,7 +5,7 @@ import {
   sendInvoicePaymentFailedEmail,
   syncSubscriptionData,
 } from '@/actions/stripe';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import {
   orders as ordersSchema,
   pricingPlans as pricingPlansSchema,
@@ -39,6 +39,8 @@ import Stripe from 'stripe';
  * @param session The Stripe Checkout Session object.
  */
 export async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) {
+  const db = getDb();
+
   const userId = session.metadata?.userId;
   const planId = session.metadata?.planId;
   const priceId = session.metadata?.priceId;
@@ -115,6 +117,8 @@ export async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Se
  * @param invoice The Stripe Invoice object.
  */
 export async function handleInvoicePaid(invoice: Stripe.Invoice) {
+  const db = getDb();
+
   const subscriptionId = typeof invoice.parent?.subscription_details?.subscription === 'string' ? invoice.parent?.subscription_details?.subscription : null;
   const customerId = typeof invoice.customer === 'string' ? invoice.customer : null;
   const invoiceId = invoice.id;
@@ -268,6 +272,8 @@ export async function handleInvoicePaid(invoice: Stripe.Invoice) {
  * @param subscription The Stripe Subscription object.
  */
 export async function handleSubscriptionUpdate(subscription: Stripe.Subscription, isDeleted: boolean = false) {
+  const db = getDb();
+
   const customerId = typeof subscription.customer === 'string' ? subscription.customer : null;
 
   if (!customerId) {
@@ -309,6 +315,8 @@ export async function handleSubscriptionUpdate(subscription: Stripe.Subscription
  * @param invoice The Stripe Invoice object.
  */
 export async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
+  const db = getDb();
+
   const subscriptionId = typeof invoice.parent?.subscription_details?.subscription === 'string' ? invoice.parent?.subscription_details?.subscription : null;
   const customerId = typeof invoice.customer === 'string' ? invoice.customer : null;
   const invoiceId = invoice.id;
@@ -348,6 +356,8 @@ export async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
  * @param charge The Stripe Charge object (specifically the refunded charge).
  */
 export async function handleRefund(charge: Stripe.Charge) {
+  const db = getDb();
+
   if (!charge.refunded) {
     return;
   }
@@ -454,6 +464,8 @@ export async function handleRefund(charge: Stripe.Charge) {
  * @param warning The Stripe Radar Early Fraud Warning object.
  */
 export async function handleEarlyFraudWarningCreated(warning: Stripe.Radar.EarlyFraudWarning) {
+  const db = getDb();
+
   const chargeId = warning.charge;
   if (typeof chargeId !== 'string') {
     console.error('Charge ID missing from early fraud warning:', warning.id);

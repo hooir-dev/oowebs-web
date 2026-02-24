@@ -5,7 +5,7 @@ import CurrentUserBenefitsDisplay from "@/components/layout/CurrentUserBenefitsD
 import { Button } from "@/components/ui/button";
 import { Link as I18nLink } from "@/i18n/routing";
 import { getSession } from "@/lib/auth/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { subscriptions as subscriptionsSchema } from "@/lib/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
@@ -15,6 +15,8 @@ export default async function SubscriptionPage() {
   const session = await getSession();
   const user = session?.user;
   if (!user) redirect("/login");
+
+  const db = getDb();
 
   const benefits = await getUserBenefits(user.id);
 

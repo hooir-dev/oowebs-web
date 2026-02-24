@@ -2,7 +2,7 @@
 import {
   retrieveCreemSubscription
 } from '@/lib/creem/client';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import {
   pricingPlans as pricingPlansSchema,
   subscriptions as subscriptionsSchema
@@ -21,6 +21,7 @@ export async function syncCreemSubscriptionData(
   subscriptionId: string,
   initialMetadata?: Record<string, any>
 ): Promise<void> {
+  const db = getDb();
 
   const subscription = await retrieveCreemSubscription(subscriptionId);
 

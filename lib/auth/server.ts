@@ -1,13 +1,14 @@
 import 'server-only';
 
-import { auth } from "@/lib/auth";
-import { db } from '@/lib/db';
+import { getAuth } from "@/lib/auth";
+import { getDb } from '@/lib/db';
 import { user as userSchema } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
 
 export const getSession = async () => {
+  const auth = getAuth();  // Use getAuth() for Cloudflare Workers compatibility
   const session = await auth.api.getSession({ headers: await headers() });
   return session;
 };
@@ -18,6 +19,8 @@ export const isAdmin = async (): Promise<boolean> => {
   if (!user) {
     redirect('/login');
   }
+
+  const db = getDb();
 
   const userDataResults = await db
     .select({ role: userSchema.role })

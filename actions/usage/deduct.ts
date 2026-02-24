@@ -2,7 +2,7 @@
 
 import { actionResponse, ActionResult } from '@/lib/action-response';
 import { getSession } from '@/lib/auth/server';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import {
   creditLogs as creditLogsSchema,
   usage as usageSchema,
@@ -28,6 +28,8 @@ export async function deductCredits(
   const session = await getSession()
   const user = session?.user;
   if (!user) return actionResponse.unauthorized();
+
+  const db = getDb();
 
   if (amountToDeduct <= 0) {
     return actionResponse.badRequest('Amount to deduct must be positive.');

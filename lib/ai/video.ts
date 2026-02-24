@@ -1,4 +1,3 @@
-import { after } from "next/server";
 import { generateVideoWithFal } from "./adapters/fal-video";
 import { generateVideoWithKIE } from "./adapters/kie-video";
 import { generateVideoWithReplicate } from "./adapters/replicate-video";
@@ -44,7 +43,8 @@ export interface VideoGenerationTask {
  * Returns a taskId; the client polls for results via /api/ai-demo/video/status?taskId=xxx.
  */
 export async function submitVideoGeneration(
-  input: VideoGenerationInput
+  input: VideoGenerationInput,
+  ctx?: { waitUntil: (promise: Promise<unknown>) => void }
 ): Promise<{ taskId: string }> {
   const taskId = crypto.randomUUID();
   const task: VideoGenerationTask = {
@@ -59,16 +59,18 @@ export async function submitVideoGeneration(
   await taskStore.set(taskId, task);
 
   // Dispatch to the corresponding adapter (runs async, does not block the response).
-  // `after` ensures the serverless function stays alive until this completes,
-  // even after the HTTP response has been sent — critical for webhook correlation.
-  after(
-    processVideoGeneration(taskId, input).catch(async (error) => {
-      await taskStore.update(taskId, {
-        status: "failed",
-        error: error.message,
-      });
-    })
-  );
+  // Must register with ctx.waitUntil() on Cloudflare Workers, otherwise the runtime
+  // terminates the background promise when the HTTP response is sent.
+  const taskPromise = processVideoGeneration(taskId, input).catch(async (error) => {
+    await taskStore.update(taskId, {
+      status: "failed",
+      error: error.message,
+    });
+  });
+
+  if (ctx) {
+    ctx.waitUntil(taskPromise);
+  }
 
   return { taskId };
 }
@@ -83,10 +85,11 @@ export async function getVideoTaskStatus(taskId: string): Promise<VideoGeneratio
 /**
  * Build the webhook callback URL for a given provider and task.
  * Requires WEBHOOK_BASE_URL env var (e.g. https://your-domain.com or ngrok URL for local dev).
+ * Falls back to NEXT_PUBLIC_SITE_URL if WEBHOOK_BASE_URL is not set.
  */
 function buildWebhookUrl(provider: string, taskId: string): string {
-  const base = process.env.WEBHOOK_BASE_URL?.replace(/\/+$/, '');
-  if (!base) throw new Error("WEBHOOK_BASE_URL is not configured");
+  const base = (process.env.WEBHOOK_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/+$/, '');
+  if (!base) throw new Error("WEBHOOK_BASE_URL or NEXT_PUBLIC_SITE_URL must be configured");
   switch (provider) {
     case "replicate":
       return `${base}/api/webhooks/replicate?taskId=${taskId}`;

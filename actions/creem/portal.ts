@@ -2,7 +2,7 @@
 
 import { getSession } from '@/lib/auth/server';
 import { createCreemCustomerPortalLink } from '@/lib/creem/client';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import { subscriptions as subscriptionsSchema } from '@/lib/db/schema';
 import { getErrorMessage } from '@/lib/error-utils';
 import { and, desc, eq } from 'drizzle-orm';
@@ -15,6 +15,8 @@ export async function createCreemPortalSession(): Promise<void> {
   if (!user) {
     redirect('/login');
   }
+
+  const db = getDb();
 
   let portalUrl: string | null = null;
   try {

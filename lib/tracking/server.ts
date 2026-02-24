@@ -1,18 +1,18 @@
-import { db } from '@/lib/db'
-import { userSource } from '@/lib/db/schema'
-import Bowser from 'bowser'
-import { headers } from 'next/headers'
+import { getDb } from '@/lib/db';
+import { userSource } from '@/lib/db/schema';
+import Bowser from 'bowser';
+import { headers } from 'next/headers';
 
 import {
   type ClientTrackingData,
   type GeoLocationData,
   type ParsedUserAgent,
   type UserSourceData
-} from './shared'
+} from './shared';
 
 // Re-export all types and utilities from types.ts
-export { parseTrackingCookie, TRACKING_COOKIE_NAME } from './shared'
-export type { ClientTrackingData, GeoLocationData, ParsedUserAgent, UserSourceData } from './shared'
+export { parseTrackingCookie, TRACKING_COOKIE_NAME } from './shared';
+export type { ClientTrackingData, GeoLocationData, ParsedUserAgent, UserSourceData } from './shared';
 
 /**
  * Parse user agent string using bowser (MIT license)
@@ -128,6 +128,8 @@ export async function buildUserSourceData(
  * Save user source data to database
  */
 export async function saveUserSource(data: UserSourceData): Promise<void> {
+  const db = getDb();
+
   try {
     await db.insert(userSource).values({
       userId: data.userId,

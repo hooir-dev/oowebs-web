@@ -74,7 +74,7 @@ export async function POST(req: Request) {
     if (!session?.user) {
       return apiResponse.unauthorized("Please sign in to use the AI demo.");
     }
-    if (session.user.role !== "admin") {
+    if ((session.user as unknown as { role: string }).role !== "admin") {
       return apiResponse.forbidden("Admin privileges required.");
     }
 

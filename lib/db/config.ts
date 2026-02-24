@@ -1,6 +1,14 @@
+import { drizzle as drizzleNeon } from 'drizzle-orm/neon-http';
+import { PgDatabase } from 'drizzle-orm/pg-core/db';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema';
+
+// Define the database type based on the schema
+type Schema = typeof schema;
+// Use the base PgDatabase type with any for the query result type
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type DB = PgDatabase<any, Schema>;
 
 interface DBConfig {
   connectionString: string;
@@ -12,6 +20,8 @@ interface DBConfig {
 
 // detect deployment platform
 function detectPlatform() {
+  // Cloudflare Workers: set via wrangler.jsonc vars
+  if (process.env.DEPLOYMENT_PLATFORM === 'cloudflare') return 'cloudflare';
   if (process.env.VERCEL_ENV) return 'vercel';
   if (process.env.NETLIFY) return 'netlify';
   if (process.env.AWS_LAMBDA_FUNCTION_NAME) return 'lambda';
@@ -19,7 +29,7 @@ function detectPlatform() {
 }
 
 // detect database provider
-function detectDatabase(connectionString: string) {
+export function detectDatabase(connectionString: string) {
   if (connectionString.includes('supabase')) return 'supabase';
   if (connectionString.includes('neon')) return 'neon';
   if (connectionString.includes('amazonaws.com')) return 'aws-rds';
@@ -27,14 +37,20 @@ function detectDatabase(connectionString: string) {
   return 'self-hosted';
 }
 
-// generate database configuration
+// generate database configuration for postgres-js (Node.js only)
 export function createDatabaseConfig(config: DBConfig) {
   const platform = detectPlatform();
   const database = detectDatabase(config.connectionString);
 
   // base configuration template
   const platformConfigs = {
-    // Serverless platform configuration
+    cloudflare: {
+      max: 3,
+      prepare: false,
+      idle_timeout: 20,
+      max_lifetime: 60 * 30,
+      connect_timeout: 15,
+    },
     vercel: {
       max: 3,
       prepare: false,
@@ -71,8 +87,6 @@ export function createDatabaseConfig(config: DBConfig) {
     supabase: {
       ssl: 'require' as const,
       application_name: 'drizzle-supabase',
-      // PostgreSQL connection parameters
-      // See: https://www.postgresql.org/docs/current/runtime-config-client.html
       connection: {
         statement_timeout: 30000,
       },
@@ -124,17 +138,36 @@ export function createDatabaseConfig(config: DBConfig) {
 }
 
 // create database connection
-export function createDatabase(config: DBConfig) {
+export function createDatabase(config: DBConfig): DB {
+  const platform = detectPlatform();
+
+  // Cloudflare Workers + Neon: use HTTP-based neon driver (no TCP needed)
+  if (platform === 'cloudflare' && detectDatabase(config.connectionString) === 'neon') {
+    const { neon } = require('@neondatabase/serverless');
+    const sql = neon(config.connectionString);
+    return drizzleNeon(sql, { schema });
+  }
+
+  // Node.js environments: use postgres (TCP)
   const connectionConfig = createDatabaseConfig(config);
   const client = postgres(config.connectionString, connectionConfig);
+  return drizzle(client, { schema });
+}
 
-  // console.log(`🚀 Database initialized:`);
-  // console.log(`   Platform: ${detectPlatform()}`);
-  // console.log(`   Database: ${detectDatabase(config.connectionString)}`);
-  // console.log(`   Max connections: ${connectionConfig.max}`);
-  // console.log(`   Prepare statements: ${connectionConfig.prepare}`);
-  // console.log(`   SSL: ${connectionConfig.ssl}`);
-
+// create database connection for Cloudflare Hyperdrive or Supabase Pooler
+// ssl: false     → Hyperdrive (terminates SSL internally; Worker → Hyperdrive is internal)
+// ssl: 'require' → Supabase Pooler (direct connection requires SSL)
+export function createPoolerDatabase(connectionString: string, ssl: boolean | 'require' = false, max = 1): DB {
+  const client = postgres(connectionString, {
+    max,
+    prepare: false,   // Hyperdrive/Pooler do not support prepared statements
+    ssl,
+    fetch_types: false, // CRITICAL: Required for Cloudflare Workers compatibility
+    idle_timeout: 20,
+    max_lifetime: 60 * 30,
+    connect_timeout: 15,
+    transform: { undefined: null },
+  });
   return drizzle(client, { schema });
 }
 
@@ -148,10 +181,12 @@ export function previewConfig(config: DBConfig) {
     database,
     config: finalConfig,
     summary: {
-      isServerless: ['vercel', 'netlify', 'lambda'].includes(platform),
+      isServerless: ['vercel', 'netlify', 'lambda', 'cloudflare'].includes(platform),
       requiresSSL: finalConfig.ssl !== false,
       connectionPooling: finalConfig.max > 1,
       preparedStatements: finalConfig.prepare,
+      // Hyperdrive is used on CF Workers for non-Neon databases
+      isHyperdrive: platform === 'cloudflare' && database !== 'neon',
     }
   };
 }

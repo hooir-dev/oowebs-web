@@ -1,7 +1,7 @@
 'use server';
 
 import { actionResponse, ActionResult } from '@/lib/action-response';
-import { db, isDatabaseEnabled } from '@/lib/db';
+import { getDb, isDatabaseEnabled } from '@/lib/db';
 import { pricingPlans as pricingPlansSchema } from '@/lib/db/schema';
 import { getErrorMessage } from '@/lib/error-utils';
 import { and, asc, eq } from 'drizzle-orm';
@@ -17,6 +17,8 @@ export async function getPublicPricingPlans(): Promise<ActionResult<PricingPlan[
   if (!isDatabaseEnabled) {
     return actionResponse.success([])
   }
+
+  const db = getDb();
 
   const environment = process.env.NODE_ENV === 'production' ? 'live' : 'test'
 

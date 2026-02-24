@@ -11,13 +11,19 @@ import {
   Database,
   Globe,
   Link as LinkIcon,
+  Network,
   Server,
   ShieldCheck,
   Zap,
 } from "lucide-react";
 
 export const DatabaseConfigPreview = () => {
-  if (!process.env.DATABASE_URL) {
+  const isCloudflare = process.env.DEPLOYMENT_PLATFORM === 'cloudflare';
+  const hasHyperdrive = isCloudflare; // Hyperdrive is configured in wrangler.jsonc
+  
+  // For Cloudflare with Hyperdrive: DATABASE_URL is not needed (provided by Hyperdrive binding)
+  // For other platforms: DATABASE_URL is required
+  if (!process.env.DATABASE_URL && !hasHyperdrive) {
     return (
       <Card>
         <CardHeader>
@@ -30,8 +36,12 @@ export const DatabaseConfigPreview = () => {
     );
   }
 
+  // Use DATABASE_URL for preview, or default to Supabase-like string for Hyperdrive detection
+  const connectionString = process.env.DATABASE_URL || 
+    (hasHyperdrive ? 'postgresql://hyperdrive@db.supabase.co:5432/postgres' : '');
+  
   const configPreview = previewConfig({
-    connectionString: process.env.DATABASE_URL,
+    connectionString,
   });
 
   const { platform, database, summary } = configPreview;
@@ -128,6 +138,30 @@ export const DatabaseConfigPreview = () => {
             </Badge>
           )}
         </div>
+
+        {process.env.DEPLOYMENT_PLATFORM === "cloudflare" ? (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Network className="h-4 w-4" />
+              <span>CF Connection Mode</span>
+            </div>
+            {summary.isHyperdrive ? (
+              <Badge variant="default" className="w-fit">
+                Hyperdrive
+              </Badge>
+            ) : platform === "cloudflare" ? (
+              <Badge variant="secondary" className="w-fit">
+                Neon HTTP
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="w-fit">
+                Direct TCP
+              </Badge>
+            )}
+          </div>
+        ) : (
+          <></>
+        )}
       </CardContent>
     </Card>
   );

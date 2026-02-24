@@ -1,15 +1,10 @@
+// middleware.ts
 import createIntlMiddleware from 'next-intl/middleware';
-import { NextRequest, NextResponse } from 'next/server';
 import { routing } from './i18n/routing';
 
 const intlMiddleware = createIntlMiddleware(routing);
 
-export async function proxy(request: NextRequest): Promise<NextResponse> {
-
-  const intlResponse = intlMiddleware(request);
-
-  return intlResponse;
-}
+export default intlMiddleware;
 
 export const config = {
   matcher: [

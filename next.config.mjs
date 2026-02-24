@@ -1,5 +1,6 @@
 import withBundleAnalyzer from "@next/bundle-analyzer";
 import createNextIntlPlugin from "next-intl/plugin";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const withNextIntl = createNextIntlPlugin();
 
@@ -59,5 +60,9 @@ if (
   console.log("📚 Documentation: https://nexty.dev/docs\n\n");
   process.env.NEXTY_WELCOME_SHOWN = "true";
 }
+
+// Initialize Cloudflare bindings for local development (next dev)
+// This is a no-op in production and in the Cloudflare build
+initOpenNextCloudflareForDev();
 
 export default withBundleAnalyzerWrapper(withNextIntl(nextConfig));

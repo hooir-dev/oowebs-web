@@ -1,14 +1,14 @@
 'use server'
 
-import { DEFAULT_LOCALE } from '@/i18n/routing'
-import { actionResponse, ActionResult } from '@/lib/action-response'
-import { isAdmin } from '@/lib/auth/server'
-import { db } from '@/lib/db'
-import { pricingPlans as pricingPlansSchema } from '@/lib/db/schema'
-import { getErrorMessage } from '@/lib/error-utils'
-import { asc, eq } from 'drizzle-orm'
-import { getTranslations } from 'next-intl/server'
-import 'server-only'
+import { DEFAULT_LOCALE } from '@/i18n/routing';
+import { actionResponse, ActionResult } from '@/lib/action-response';
+import { isAdmin } from '@/lib/auth/server';
+import { getDb } from '@/lib/db';
+import { pricingPlans as pricingPlansSchema } from '@/lib/db/schema';
+import { getErrorMessage } from '@/lib/error-utils';
+import { asc, eq } from 'drizzle-orm';
+import { getTranslations } from 'next-intl/server';
+import 'server-only';
 
 type PricingPlan = typeof pricingPlansSchema.$inferSelect
 
@@ -21,6 +21,8 @@ export async function getAdminPricingPlans(): Promise<
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.')
   }
+
+  const db = getDb();
 
   try {
     const plans = await db
@@ -47,6 +49,8 @@ export async function getPricingPlanById(
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.')
   }
+
+  const db = getDb();
 
   try {
     const result = await db
@@ -83,6 +87,7 @@ export async function createPricingPlanAction({
   planData,
   locale = DEFAULT_LOCALE,
 }: CreatePricingPlanParams) {
+  const db = getDb();
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.')
   }
@@ -201,6 +206,7 @@ export async function updatePricingPlanAction({
   planData,
   locale = DEFAULT_LOCALE,
 }: UpdatePricingPlanParams) {
+  const db = getDb();
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.')
   }
@@ -331,6 +337,7 @@ export async function deletePricingPlanAction({
   id,
   locale = DEFAULT_LOCALE,
 }: DeletePricingPlanParams) {
+  const db = getDb();
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.')
   }

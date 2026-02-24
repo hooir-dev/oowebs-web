@@ -18,7 +18,7 @@
  * プロバイダーに依存せず、すべての支払いプロバイダー（Stripe、Creem など）で使用されます。
  */
 
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import {
   creditLogs as creditLogsSchema,
   PaymentProvider,
@@ -47,6 +47,8 @@ import { eq, sql } from 'drizzle-orm';
  * @param orderId - The order's ID
  */
 export async function upgradeOneTimeCredits(userId: string, planId: string, orderId: string) {
+  const db = getDb();
+
   // --- TODO: [custom] Upgrade the user's benefits ---
   /**
    * Complete the user's benefit upgrade based on your business logic.
@@ -148,6 +150,8 @@ export async function upgradeOneTimeCredits(userId: string, planId: string, orde
  * @param refundOrderId - The refund order's ID
  */
 export async function revokeOneTimeCredits(refundAmountCents: number, originalOrder: Order, refundOrderId: string) {
+  const db = getDb();
+
   // --- TODO: [custom] Revoke the user's one time purchase benefits ---
   /**
    * Complete the user's benefit revoke based on your business logic.
@@ -246,6 +250,8 @@ export async function revokeOneTimeCredits(refundAmountCents: number, originalOr
  * @param currentPeriodStart - The subscription period start time (13-digit timestamp)
  */
 export async function upgradeSubscriptionCredits(userId: string, planId: string, orderId: string, currentPeriodStart: number) {
+  const db = getDb();
+
   // --- TODO: [custom] Upgrade the user's benefits ---
   /**
    * Complete the user's benefit upgrade based on your business logic.
@@ -437,6 +443,8 @@ export async function upgradeSubscriptionCredits(userId: string, planId: string,
  * @param originalOrder - The original subscription order being refunded
  */
 export async function revokeSubscriptionCredits(originalOrder: Order) {
+  const db = getDb();
+
   // --- TODO: [custom] Revoke the user's subscription benefits ---
   /**
    * Complete the user's subscription benefit revocation based on your business logic.
@@ -484,6 +492,8 @@ export async function revokeSubscriptionCredits(originalOrder: Order) {
  * @param metadata - Additional metadata
  */
 export async function revokeRemainingSubscriptionCreditsOnEnd(provider: PaymentProvider, subscriptionId: string, userId: string, metadata: any) {
+  const db = getDb();
+
   try {
     const usageRows = await db
       .select({ subscriptionCreditsBalance: usageSchema.subscriptionCreditsBalance })
@@ -522,6 +532,8 @@ export async function revokeRemainingSubscriptionCreditsOnEnd(provider: PaymentP
  * プランと使用量データに基づいて、サブスクリプションクレジットを取り消すためのコンテキストを取得します。
  */
 async function getSubscriptionRevokeContext(planId: string, userId: string) {
+  const db = getDb();
+
   const planDataResults = await db
     .select({ recurringInterval: pricingPlansSchema.recurringInterval })
     .from(pricingPlansSchema)
@@ -584,6 +596,8 @@ async function applySubscriptionCreditsRevocation(params: {
   notes: string;
   relatedOrderId?: string | null;
 }) {
+  const db = getDb();
+
   const { userId, amountToRevoke, clearMonthly, clearYearly, logType, notes, relatedOrderId } = params;
 
   if (!amountToRevoke || amountToRevoke <= 0) {

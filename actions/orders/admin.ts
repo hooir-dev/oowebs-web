@@ -2,7 +2,7 @@
 
 import { ActionResult, actionResponse } from '@/lib/action-response';
 import { isAdmin } from '@/lib/auth/server';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import { orders as ordersSchema, user as userSchema } from '@/lib/db/schema';
 import { getErrorMessage } from '@/lib/error-utils';
 import { OrderWithUser } from '@/types/admin/orders';
@@ -29,6 +29,9 @@ export async function getOrders(
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.');
   }
+
+  const db = getDb();
+
   try {
     const { pageIndex, pageSize, filter, provider, orderType, status } =
       FilterSchema.parse(params);

@@ -1,12 +1,12 @@
 'use server'
 
-import { actionResponse } from '@/lib/action-response'
-import { isAdmin } from '@/lib/auth/server'
-import { db } from '@/lib/db'
-import { PostType, tags as tagsSchema } from '@/lib/db/schema'
-import { getErrorMessage } from '@/lib/error-utils'
-import { Tag } from '@/types/cms'
-import { and, asc, eq, ilike, not } from 'drizzle-orm'
+import { actionResponse } from '@/lib/action-response';
+import { isAdmin } from '@/lib/auth/server';
+import { getDb } from '@/lib/db';
+import { PostType, tags as tagsSchema } from '@/lib/db/schema';
+import { getErrorMessage } from '@/lib/error-utils';
+import { Tag } from '@/types/cms';
+import { and, asc, eq, ilike, not } from 'drizzle-orm';
 
 interface ListTagsResponse {
   success: boolean
@@ -38,6 +38,8 @@ export async function listTagsAction({
   query?: string
   postType?: PostType
 }): Promise<ListTagsResponse> {
+  const db = getDb();
+
   try {
     const conditions = []
 
@@ -77,6 +79,8 @@ export async function createTagAction({
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.')
   }
+
+  const db = getDb();
 
   if (!name) {
     return actionResponse.badRequest('Tag name are required.')
@@ -131,6 +135,8 @@ export async function updateTagAction({
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.')
   }
+
+  const db = getDb();
 
   if (!id || !name) {
     return actionResponse.badRequest('Tag ID and name are required.')
@@ -203,6 +209,8 @@ export async function deleteTagAction({
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.')
   }
+
+  const db = getDb();
 
   if (!id) {
     return actionResponse.badRequest('Tag ID is required.')

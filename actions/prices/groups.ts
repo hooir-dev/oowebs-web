@@ -1,14 +1,14 @@
 'use server'
 
-import { actionResponse, ActionResult } from '@/lib/action-response'
-import { isAdmin } from '@/lib/auth/server'
-import { db } from '@/lib/db'
-import { pricingPlanGroups } from '@/lib/db/schema'
-import { getErrorMessage } from '@/lib/error-utils'
-import { SLUG_REGEX } from '@/lib/pricing/slug'
-import { PricingPlanGroup } from '@/types/pricing'
-import { asc, eq } from 'drizzle-orm'
-import 'server-only'
+import { actionResponse, ActionResult } from '@/lib/action-response';
+import { isAdmin } from '@/lib/auth/server';
+import { getDb } from '@/lib/db';
+import { pricingPlanGroups } from '@/lib/db/schema';
+import { getErrorMessage } from '@/lib/error-utils';
+import { SLUG_REGEX } from '@/lib/pricing/slug';
+import { PricingPlanGroup } from '@/types/pricing';
+import { asc, eq } from 'drizzle-orm';
+import 'server-only';
 
 /**
  * List all pricing plan groups
@@ -19,6 +19,8 @@ export async function listPricingGroupsAction(): Promise<
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.')
   }
+
+  const db = getDb();
 
   try {
     const groups = await db
@@ -44,6 +46,8 @@ export async function createPricingGroupAction({
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.')
   }
+
+  const db = getDb();
 
   const trimmedSlug = slug.trim().toLowerCase()
 
@@ -98,6 +102,8 @@ export async function deletePricingGroupAction({
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.')
   }
+
+  const db = getDb();
 
   if (!slug) {
     return actionResponse.badRequest('Group slug is required.')

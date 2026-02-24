@@ -6,6 +6,8 @@ const isStripeEnabled = process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBH
 
 if (isStripeEnabled) {
   stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+    // Cloudflare Workers use the Fetch API for their API requests.
+    httpClient: Stripe.createFetchHttpClient(),
     // apiVersion: '2025-03-31.basil',
     typescript: true,
   });
@@ -14,4 +16,3 @@ if (isStripeEnabled) {
 }
 
 export { isStripeEnabled, stripe };
-

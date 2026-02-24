@@ -3,7 +3,7 @@
 import type { ActionResult } from '@/lib/action-response';
 import { actionResponse } from '@/lib/action-response';
 import { isAdmin } from '@/lib/auth/server';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import { session as sessionSchema, user as userSchema, userSource as userSourceSchema } from '@/lib/db/schema';
 import { getErrorMessage } from '@/lib/error-utils';
 import { count, desc, eq, ilike, or } from 'drizzle-orm';
@@ -51,6 +51,8 @@ export async function getUsers({
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.');
   }
+
+  const db = getDb();
 
   try {
     const conditions = [];
@@ -137,6 +139,8 @@ export async function banUser({
     return actionResponse.forbidden('Admin privileges required.');
   }
 
+  const db = getDb();
+
   try {
     const target = await db
       .select({ id: userSchema.id, role: userSchema.role })
@@ -174,6 +178,8 @@ export async function unbanUser({
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.');
   }
+
+  const db = getDb();
 
   try {
     const target = await db

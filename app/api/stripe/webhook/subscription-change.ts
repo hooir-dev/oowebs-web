@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import {
   pricingPlans as pricingPlansSchema
 } from '@/lib/db/schema';
@@ -56,6 +56,8 @@ export async function detectSubscriptionChange(
   currentPriceId: string,
   previousPriceId: string
 ): Promise<SubscriptionChangeResult> {
+  const db = getDb()
+
   const defaultResult: SubscriptionChangeResult = {
     changeType: 'none',
   };
@@ -126,6 +128,8 @@ export async function handleSubscriptionChange(
   subscription: Stripe.Subscription,
   changeResult: SubscriptionChangeResult
 ) {
+  const db = getDb();
+
   const userId = subscription.metadata?.userId;
 
   if (!userId) {
@@ -173,6 +177,8 @@ export async function handleMonthlyToMonthlyUpgrade(
   subscription: Stripe.Subscription,
   changeResult: SubscriptionChangeResult
 ) {
+  const db = getDb();
+
   const userId = subscription.metadata?.userId;
   if (!userId) {
     console.error(`Cannot handle monthly-to-monthly upgrade: userId missing`);
@@ -258,6 +264,8 @@ export async function handleMonthlyToMonthlyDowngrade(
   subscription: Stripe.Subscription,
   changeResult: SubscriptionChangeResult
 ) {
+  const db = getDb();
+
   const userId = subscription.metadata?.userId;
   if (!userId) {
     console.error(`Cannot handle monthly-to-monthly downgrade: userId missing`);
@@ -349,6 +357,8 @@ export async function handleYearlyToYearlyUpgrade(
   subscription: Stripe.Subscription,
   changeResult: SubscriptionChangeResult
 ) {
+  const db = getDb();
+
   const userId = subscription.metadata?.userId;
   if (!userId) {
     console.error(`Cannot handle yearly-to-yearly upgrade: userId missing`);
@@ -430,6 +440,8 @@ export async function handleYearlyToYearlyDowngrade(
   subscription: Stripe.Subscription,
   changeResult: SubscriptionChangeResult
 ) {
+  const db = getDb();
+
   const userId = subscription.metadata?.userId;
   if (!userId) {
     console.error(`Cannot handle yearly-to-yearly downgrade: userId missing`);
@@ -521,6 +533,8 @@ export async function handleMonthlyToYearlyChange(
   subscription: Stripe.Subscription,
   changeResult: SubscriptionChangeResult
 ) {
+  const db = getDb();
+
   const userId = subscription.metadata?.userId;
   if (!userId) {
     console.error(`Cannot handle monthly-to-yearly change: userId missing`);
@@ -607,6 +621,8 @@ export async function handleYearlyToMonthlyChange(
   subscription: Stripe.Subscription,
   changeResult: SubscriptionChangeResult
 ) {
+  const db = getDb();
+
   const userId = subscription.metadata?.userId;
   if (!userId) {
     console.error(`Cannot handle yearly-to-monthly change: userId missing`);

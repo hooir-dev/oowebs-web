@@ -2,7 +2,7 @@
 
 import { actionResponse, ActionResult } from '@/lib/action-response';
 import { getSession } from '@/lib/auth/server';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import { creditLogs as creditLogsSchema, subscriptions as subscriptionsSchema, usage as usageSchema } from '@/lib/db/schema';
 import { desc, eq } from 'drizzle-orm';
 
@@ -70,6 +70,8 @@ function createUserBenefitsFromData(
 async function fetchSubscriptionData(
   userId: string
 ): Promise<SubscriptionData | null> {
+  const db = getDb();
+
   try {
     const result = await db
       .select({
@@ -110,6 +112,8 @@ export async function getUserBenefits(userId: string): Promise<UserBenefits> {
   if (!userId) {
     return defaultUserBenefits;
   }
+
+  const db = getDb();
 
   try {
     const result = await db
@@ -190,6 +194,8 @@ export async function getClientUserBenefits(): Promise<ActionResult<UserBenefits
 async function processYearlySubscriptionCatchUp(
   userId: string
 ): Promise<UsageData | null> {
+  const db = getDb();
+
   let finalUsageData: UsageData | null = null;
   let shouldContinue = true;
 

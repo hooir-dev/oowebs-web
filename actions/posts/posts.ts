@@ -4,13 +4,30 @@ import { postActionSchema } from '@/components/cms/post-config'
 import { DEFAULT_LOCALE } from '@/i18n/routing'
 import { actionResponse } from '@/lib/action-response'
 import { getSession, isAdmin } from '@/lib/auth/server'
-import { db } from '@/lib/db'
+import { getDb } from '@/lib/db'
 import { posts as postsSchema, PostStatus, postTags as postTagsSchema, PostType, subscriptions as subscriptionsSchema, tags as tagsSchema } from '@/lib/db/schema'
 import { getErrorMessage } from '@/lib/error-utils'
 import { PostWithTags, PublicPost, PublicPostWithContent } from '@/types/cms'
 import { and, count, desc, eq, getTableColumns, ilike, inArray, or, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+
+/**
+ * Normalizes a PostgreSQL array_agg result to a JavaScript string array.
+ * In Cloudflare Workers + Hyperdrive, array_agg returns a PG literal like `{val1,val2}`
+ * instead of a JS array. This handles both formats.
+ */
+function parsePostgresArray(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter(Boolean)
+  if (typeof value === 'string') {
+    if (value === '{}') return []
+    return value
+      .replace(/^{|}$/g, '')
+      .split(',')
+      .filter((v) => v && v !== 'NULL')
+  }
+  return []
+}
 
 export type PostListItem = Omit<typeof postsSchema.$inferSelect, 'content'>
 
@@ -44,6 +61,8 @@ export async function listPostsAction({
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.')
   }
+
+  const db = getDb();
 
   try {
     const conditions = []
@@ -162,6 +181,8 @@ export async function getPostByIdAction({
     return actionResponse.forbidden('Admin privileges required.')
   }
 
+  const db = getDb();
+
   if (!postId || !z.string().uuid().safeParse(postId).success) {
     return actionResponse.badRequest('Invalid Post ID provided.')
   }
@@ -235,6 +256,8 @@ export async function createPostAction({
     return actionResponse.forbidden('Admin privileges required.')
   }
 
+  const db = getDb();
+
   const session = await getSession()
   const user = session?.user
   if (!user) return actionResponse.unauthorized()
@@ -272,8 +295,9 @@ export async function createPostAction({
     }
 
     if (postData.status === 'published') {
-      revalidatePath(`${postData.language === DEFAULT_LOCALE ? '' : '/' + postData.language}/${postType}`)
-      revalidatePath(`${postData.language === DEFAULT_LOCALE ? '' : '/' + postData.language}/${postType}/${postData.slug}`)
+      const localePrefix = postData.language === DEFAULT_LOCALE ? '' : '/' + postData.language
+      revalidatePath(`${localePrefix}/${postType}`)
+      revalidatePath(`${localePrefix}/${postType}/${postData.slug}`)
     }
 
     return actionResponse.success({ postId: postId })
@@ -299,6 +323,8 @@ export async function updatePostAction({
   if (!(await isAdmin())) {
     return actionResponse.forbidden('Admin privileges required.')
   }
+
+  const db = getDb();
 
   const validatedFields = postActionSchema
     .extend({
@@ -364,13 +390,18 @@ export async function updatePostAction({
       await db.insert(postTagsSchema).values(newTagAssociations)
     }
 
-    revalidatePath(`${currentPost.language === DEFAULT_LOCALE ? '' : '/' + currentPost.language}/${finalPostType}`)
-    revalidatePath(`${currentPost.language === DEFAULT_LOCALE ? '' : '/' + currentPost.language}/${finalPostType}/${currentPost.slug}`)
+    // Revalidate old paths
+    const oldLocalePrefix = currentPost.language === DEFAULT_LOCALE ? '' : '/' + currentPost.language
+    revalidatePath(`${oldLocalePrefix}/${finalPostType}`)
+    revalidatePath(`${oldLocalePrefix}/${finalPostType}/${currentPost.slug}`)
 
-    if (postUpdateData.status === 'published') {
-      revalidatePath(
-        `${postUpdateData.language === DEFAULT_LOCALE ? '' : '/' + postUpdateData.language}/${finalPostType}/${postUpdateData.slug}`
-      )
+    // Revalidate new paths if language/slug changed or if published
+    if (postUpdateData.status === 'published' ||
+      postUpdateData.language !== currentPost.language ||
+      postUpdateData.slug !== currentPost.slug) {
+      const newLocalePrefix = postUpdateData.language === DEFAULT_LOCALE ? '' : '/' + postUpdateData.language
+      revalidatePath(`${newLocalePrefix}/${finalPostType}`)
+      revalidatePath(`${newLocalePrefix}/${finalPostType}/${postUpdateData.slug}`)
     }
 
     return actionResponse.success({ postId: postId })
@@ -397,6 +428,8 @@ export async function deletePostAction({
     return actionResponse.forbidden('Admin privileges required.')
   }
 
+  const db = getDb();
+
   if (!postId || !z.string().uuid().safeParse(postId).success) {
     return actionResponse.badRequest('Invalid Post ID provided.')
   }
@@ -420,8 +453,9 @@ export async function deletePostAction({
     await db.delete(postsSchema).where(eq(postsSchema.id, postId))
 
     if (postDetails?.slug && postDetails?.language) {
-      revalidatePath(`${postDetails?.language === DEFAULT_LOCALE ? '' : '/' + postDetails?.language}/${postDetails.postType}`)
-      revalidatePath(`${postDetails?.language === DEFAULT_LOCALE ? '' : '/' + postDetails?.language}/${postDetails.postType}/${postDetails.slug}`)
+      const localePrefix = postDetails.language === DEFAULT_LOCALE ? '' : '/' + postDetails.language
+      revalidatePath(`${localePrefix}/${postDetails.postType}`)
+      revalidatePath(`${localePrefix}/${postDetails.postType}/${postDetails.slug}`)
     }
 
     return actionResponse.success({ postId: postId })
@@ -474,6 +508,8 @@ export async function listPublishedPostsAction({
       conditions.push(eq(postsSchema.language, locale))
     }
 
+    const db = getDb();
+
     const postsSubquery = db
       .$with('posts_with_tags')
       .as(
@@ -513,7 +549,7 @@ export async function listPublishedPostsAction({
     const [data, countResult] = await Promise.all([paginatedQuery, countQuery])
 
     const postsWithProcessedTags = (data || []).map((post) => {
-      const tagNames = post.tag_names?.filter(Boolean).join(', ') || null
+      const tagNames = parsePostgresArray(post.tag_names).join(', ') || null
       const { tag_ids, tag_names, ...restOfPost } = post
       return {
         ...restOfPost,
@@ -555,6 +591,8 @@ export async function getPublishedPostBySlugAction({
   if (!slug) {
     return actionResponse.badRequest('Slug is required.')
   }
+
+  const db = getDb();
 
   try {
     const conditions = [
@@ -632,6 +670,8 @@ async function checkUserSubscription(userId: string): Promise<boolean> {
     console.warn('checkUserSubscription called with no userId')
     return false
   }
+
+  const db = getDb();
 
   try {
     const data = await db
@@ -715,6 +755,8 @@ export async function getPostMetadataAction({
     return actionResponse.badRequest('Slug is required.')
   }
 
+  const db = getDb();
+
   try {
     const conditions = [
       eq(postsSchema.slug, slug),
@@ -763,6 +805,9 @@ export async function getRelatedPostsAction({
   limit = 10,
 }: GetRelatedPostsParams): Promise<GetRelatedPostsResult> {
   try {
+
+    const db = getDb();
+
     // Get tags for the current post
     const postTagsData = await db
       .select({ tagId: postTagsSchema.tagId })
@@ -830,7 +875,7 @@ export async function getRelatedPostsAction({
       .limit(limit)
 
     const postsWithProcessedTags = (data || []).map((post) => {
-      const tagNames = post.tag_names?.filter(Boolean).join(', ') || null
+      const tagNames = parsePostgresArray(post.tag_names).join(', ') || null
       const { tag_ids, tag_names, content, ...restOfPost } = post
       return {
         ...restOfPost,

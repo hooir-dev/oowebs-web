@@ -2,7 +2,7 @@
 
 import { actionResponse, ActionResult } from "@/lib/action-response";
 import { getSession } from "@/lib/auth/server";
-import { db } from "@/lib/db";
+import { getDb } from '@/lib/db';
 import { orders as ordersSchema } from "@/lib/db/schema";
 import { getErrorMessage } from "@/lib/error-utils";
 import { and, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
@@ -28,6 +28,8 @@ export async function getMyOrders(
   const session = await getSession();
   const user = session?.user;
   if (!user) return actionResponse.unauthorized();
+
+  const db = getDb();
 
   try {
     const { pageIndex, pageSize, filter, provider, orderType, status } =

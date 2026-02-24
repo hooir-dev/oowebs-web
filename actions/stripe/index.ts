@@ -7,7 +7,7 @@ import { FraudRefundUserEmail } from '@/emails/fraud-refund-user';
 import { FraudWarningAdminEmail } from '@/emails/fraud-warning-admin';
 import { InvoicePaymentFailedEmail } from '@/emails/invoice-payment-failed';
 import { getSession } from '@/lib/auth/server';
-import { db } from '@/lib/db';
+import { getDb } from '@/lib/db';
 import {
   pricingPlans as pricingPlansSchema,
   subscriptions as subscriptionsSchema,
@@ -25,6 +25,7 @@ import Stripe from 'stripe';
 export async function getOrCreateStripeCustomer(
   userId: string
 ): Promise<string> {
+  const db = getDb();
 
   const userData = await db
     .select({
@@ -91,6 +92,8 @@ export async function createStripeCheckoutSession(params: {
   couponCode?: string;
   referral?: string;
 }): Promise<{ sessionId: string; url?: string }> {
+  const db = getDb();
+
   const { userId, priceId, couponCode, referral } = params;
 
   const customerId = await getOrCreateStripeCustomer(userId);
@@ -185,6 +188,8 @@ export async function createStripePortalSession(): Promise<void> {
   const session = await getSession()
   const user = session?.user;
 
+  const db = getDb();
+
   if (!user) {
     redirect('/login');
   }
@@ -251,6 +256,8 @@ export async function syncSubscriptionData(
   initialMetadata?: Record<string, any>
 ): Promise<void> {
   try {
+    const db = getDb();
+
     const subscription = await stripe?.subscriptions.retrieve(subscriptionId, {
       expand: ['default_payment_method', 'customer']
     });
@@ -414,6 +421,8 @@ export async function sendInvoicePaymentFailedEmail({
   customerId: string;
   invoiceId: string
 }): Promise<void> {
+  const db = getDb();
+
   if (!process.env.RESEND_API_KEY) {
     console.error('Resend API Key is not configured. Skipping email send.');
     return;
@@ -586,6 +595,8 @@ export async function sendFraudRefundUserEmail({
   charge: Stripe.Charge;
   refundAmount: number;
 }): Promise<void> {
+  const db = getDb();
+
   if (!process.env.RESEND_API_KEY) {
     console.error('Resend API Key is not configured. Skipping email send.');
     return;

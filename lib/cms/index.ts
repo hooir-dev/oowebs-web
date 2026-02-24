@@ -4,9 +4,24 @@ import { DEFAULT_LOCALE } from '@/i18n/routing';
 import { PostType } from '@/lib/db/schema';
 import { PostBase, PublicPost, PublicPostWithContent } from '@/types/cms';
 import dayjs from 'dayjs';
-import fs from 'fs';
 import matter from 'gray-matter';
 import path from 'path';
+
+// Use dynamic import for fs to avoid issues in edge environments
+let fs: typeof import('fs') | null = null;
+if (typeof window === 'undefined') {
+  try {
+    fs = require('fs');
+  } catch {
+    // fs not available in edge environment
+  }
+}
+
+// Check if running in Cloudflare Workers environment
+const isCloudflareWorkers = () => {
+  return process.env.DEPLOYMENT_PLATFORM === 'cloudflare' || 
+         (typeof (globalThis as any).WebSocketPair !== 'undefined');
+};
 
 const POSTS_BATCH_SIZE = 10;
 
@@ -87,6 +102,26 @@ export function createCmsModule(postType: PostType) {
   const localDirectory = config.localDirectory;
 
   /**
+   * Get a single post by slug from pre-built data (Cloudflare Workers)
+   */
+  async function getBySlugFromBuildData(
+    slug: string,
+    locale: string
+  ): Promise<PostBase | null> {
+    try {
+      // Dynamic import to avoid loading in non-CF environments during build
+      const { getBlogPostBySlug } = await import('./blog-data-loader');
+      const post = getBlogPostBySlug(slug, locale);
+      if (post && post.status !== 'draft') {
+        return mapLocalFileToPostBase(post, post.content, locale);
+      }
+    } catch (error) {
+      // blog-data-loader doesn't exist, fall back to fs
+    }
+    return null;
+  }
+
+  /**
    * Get a single post by slug
    * If localDirectory is configured, checks local files first, then falls back to server
    */
@@ -94,29 +129,42 @@ export function createCmsModule(postType: PostType) {
     slug: string,
     locale: string = DEFAULT_LOCALE
   ): Promise<GetBySlugResult> {
-    // Try local filesystem first if localDirectory is configured
+    // Try local files first if localDirectory is configured
     if (localDirectory) {
-      const postsDirectory = path.join(process.cwd(), localDirectory, locale);
-      if (fs.existsSync(postsDirectory)) {
-        const filenames = await fs.promises.readdir(postsDirectory);
-        for (const filename of filenames) {
-          const fullPath = path.join(postsDirectory, filename);
-          try {
-            const fileContents = await fs.promises.readFile(fullPath, 'utf8');
-            const { data, content } = matter(fileContents);
+      // In Cloudflare Workers, use pre-built data
+      if (isCloudflareWorkers()) {
+        const localPost = await getBySlugFromBuildData(slug, locale);
+        if (localPost) {
+          return {
+            post: localPost,
+            error: undefined,
+            errorCode: undefined,
+          };
+        }
+      } else if (fs) {
+        // In Node.js environment, use filesystem
+        const postsDirectory = path.join(process.cwd(), localDirectory, locale);
+        if (fs.existsSync(postsDirectory)) {
+          const filenames = await fs.promises.readdir(postsDirectory);
+          for (const filename of filenames) {
+            const fullPath = path.join(postsDirectory, filename);
+            try {
+              const fileContents = await fs.promises.readFile(fullPath, 'utf8');
+              const { data, content } = matter(fileContents);
 
-            const localSlug = (data.slug || '').replace(/^\//, '').replace(/\/$/, '');
-            const targetSlug = slug.replace(/^\//, '').replace(/\/$/, '');
+              const localSlug = (data.slug || '').replace(/^\//, '').replace(/\/$/, '');
+              const targetSlug = slug.replace(/^\//, '').replace(/\/$/, '');
 
-            if (localSlug === targetSlug && data.status !== 'draft') {
-              return {
-                post: mapLocalFileToPostBase(data, content, locale),
-                error: undefined,
-                errorCode: undefined,
-              };
+              if (localSlug === targetSlug && data.status !== 'draft') {
+                return {
+                  post: mapLocalFileToPostBase(data, content, locale),
+                  error: undefined,
+                  errorCode: undefined,
+                };
+              }
+            } catch (error) {
+              console.error(`Error processing local file ${filename}:`, error);
             }
-          } catch (error) {
-            console.error(`Error processing local file ${filename}:`, error);
           }
         }
       }
@@ -139,11 +187,39 @@ export function createCmsModule(postType: PostType) {
   }
 
   /**
+   * Get all posts from pre-built data (Cloudflare Workers)
+   */
+  async function getLocalListFromBuildData(locale: string): Promise<PostBase[]> {
+    try {
+      // Dynamic import to avoid loading in non-CF environments during build
+      const { getBlogData } = await import('./blog-data-loader');
+      const posts = getBlogData(locale);
+      return posts
+        .filter(post => post.status === 'published')
+        .map(post => mapLocalFileToPostBase(post, post.content, locale));
+    } catch (error) {
+      // blog-data-loader doesn't exist, return empty
+      return [];
+    }
+  }
+
+  /**
    * Get all posts from local directory (if configured)
    * Returns empty array if no localDirectory is set
    */
   async function getLocalList(locale: string = DEFAULT_LOCALE): Promise<GetListResult> {
     if (!localDirectory) {
+      return { posts: [] };
+    }
+
+    // In Cloudflare Workers, use pre-built data
+    if (isCloudflareWorkers()) {
+      const posts = await getLocalListFromBuildData(locale);
+      return { posts };
+    }
+
+    // In Node.js environment, use filesystem
+    if (!fs) {
       return { posts: [] };
     }
 
@@ -220,6 +296,30 @@ export function createCmsModule(postType: PostType) {
   }
 
   /**
+   * Get post metadata from pre-built data (Cloudflare Workers)
+   */
+  async function getPostMetadataFromBuildData(
+    slug: string,
+    locale: string
+  ): Promise<PostMetadata | null> {
+    try {
+      const { getBlogPostBySlug } = await import('./blog-data-loader');
+      const post = getBlogPostBySlug(slug, locale);
+      if (post && post.status !== 'draft') {
+        return {
+          title: post.title,
+          description: post.description || null,
+          featuredImageUrl: post.featuredImageUrl || null,
+          visibility: post.visibility || 'public',
+        };
+      }
+    } catch (error) {
+      // blog-data-loader doesn't exist
+    }
+    return null;
+  }
+
+  /**
    * Get post metadata (title and description) for OpenGraph images
    * No authentication required - lightweight query for OG image generation
    */
@@ -227,32 +327,41 @@ export function createCmsModule(postType: PostType) {
     slug: string,
     locale: string = DEFAULT_LOCALE
   ): Promise<GetMetadataResult> {
-    // Try local filesystem first if localDirectory is configured
+    // Try local files first if localDirectory is configured
     if (localDirectory) {
-      const postsDirectory = path.join(process.cwd(), localDirectory, locale);
-      if (fs.existsSync(postsDirectory)) {
-        const filenames = await fs.promises.readdir(postsDirectory);
-        for (const filename of filenames) {
-          const fullPath = path.join(postsDirectory, filename);
-          try {
-            const fileContents = await fs.promises.readFile(fullPath, 'utf8');
-            const { data } = matter(fileContents);
+      // In Cloudflare Workers, use pre-built data
+      if (isCloudflareWorkers()) {
+        const metadata = await getPostMetadataFromBuildData(slug, locale);
+        if (metadata) {
+          return { metadata };
+        }
+      } else if (fs) {
+        // In Node.js environment, use filesystem
+        const postsDirectory = path.join(process.cwd(), localDirectory, locale);
+        if (fs.existsSync(postsDirectory)) {
+          const filenames = await fs.promises.readdir(postsDirectory);
+          for (const filename of filenames) {
+            const fullPath = path.join(postsDirectory, filename);
+            try {
+              const fileContents = await fs.promises.readFile(fullPath, 'utf8');
+              const { data } = matter(fileContents);
 
-            const localSlug = (data.slug || '').replace(/^\//, '').replace(/\/$/, '');
-            const targetSlug = slug.replace(/^\//, '').replace(/\/$/, '');
+              const localSlug = (data.slug || '').replace(/^\//, '').replace(/\/$/, '');
+              const targetSlug = slug.replace(/^\//, '').replace(/\/$/, '');
 
-            if (localSlug === targetSlug && data.status !== 'draft') {
-              return {
-                metadata: {
-                  title: data.title,
-                  description: data.description || null,
-                  featuredImageUrl: data.featuredImageUrl || null,
-                  visibility: data.visibility || 'public',
-                },
-              };
+              if (localSlug === targetSlug && data.status !== 'draft') {
+                return {
+                  metadata: {
+                    title: data.title,
+                    description: data.description || null,
+                    featuredImageUrl: data.featuredImageUrl || null,
+                    visibility: data.visibility || 'public',
+                  },
+                };
+              }
+            } catch (error) {
+              console.error(`Error processing local file ${filename}:`, error);
             }
-          } catch (error) {
-            console.error(`Error processing local file ${filename}:`, error);
           }
         }
       }
