@@ -10,15 +10,12 @@ interface SendEmailProps {
   react: React.ComponentType<any> | React.ReactElement;
   reactProps?: Record<string, any>;
   isAddContacts?: boolean;
-}
-
-// Dynamically import react-dom/server to avoid Next.js build issues
-async function renderEmailToHtml(element: React.ReactElement): Promise<string> {
-  // Use dynamic import with .edge suffix for Cloudflare Workers compatibility
-  const { renderToStaticMarkup } = await import('react-dom/server');
-  const htmlBody = renderToStaticMarkup(element);
-  const doctype = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">';
-  return `${doctype}${htmlBody.replace(/<!DOCTYPE.*?>/i, '')}`;
+  /** Sender name, defaults to process.env.ADMIN_NAME */
+  fromName?: string;
+  /** Sender email, defaults to process.env.ADMIN_EMAIL */
+  fromEmail?: string;
+  /** Whether to include unsubscribe link in headers, defaults to true */
+  hasUnsubscribeLink?: boolean;
 }
 
 export async function sendEmail({
@@ -27,6 +24,9 @@ export async function sendEmail({
   react,
   reactProps,
   isAddContacts = false,
+  fromName,
+  fromEmail,
+  hasUnsubscribeLink = true,
 }: SendEmailProps) {
   try {
     if (!email) {
@@ -45,31 +45,40 @@ export async function sendEmail({
     }
 
     // send email
-    const from = `${process.env.ADMIN_NAME} <${process.env.ADMIN_EMAIL}>`
-    const to = email
-    const unsubscribeToken = Buffer.from(email).toString('base64');
-    const unsubscribeLinkEN = `${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe/newsletter?token=${unsubscribeToken}`;
+    const senderName = fromName ?? process.env.ADMIN_NAME ?? 'Admin';
+    const senderEmail = fromEmail ?? process.env.ADMIN_EMAIL;
 
-    const emailElement = reactProps
+    if (!senderEmail) {
+      return actionResponse.error('Sender email is not configured. Please set fromEmail or ADMIN_EMAIL environment variable.');
+    }
+
+    const from = `${senderName} <${senderEmail}>`;
+    const to = email;
+
+    const emailContent = reactProps
       ? React.createElement(react as React.ComponentType<any>, reactProps)
       : (react as React.ReactElement);
 
-    // Render React component to HTML string
-    // Using dynamic import to avoid Next.js build issues with react-dom/server
-    const html = await renderEmailToHtml(emailElement as React.ReactElement);
-
-    await resend.emails.send({
+    const emailOptions: Parameters<typeof resend.emails.send>[0] = {
       from,
       to,
       subject,
-      html,
-      headers: {
+      react: emailContent,
+    };
+
+    // Add unsubscribe headers only if hasUnsubscribeLink is true
+    if (hasUnsubscribeLink) {
+      const unsubscribeToken = Buffer.from(email).toString('base64');
+      const unsubscribeLinkEN = `${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe/newsletter?token=${unsubscribeToken}`;
+      emailOptions.headers = {
         "List-Unsubscribe": `<${unsubscribeLinkEN}>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
-      }
-    });
+      };
+    }
+
+    await resend.emails.send(emailOptions);
   } catch (error) {
-    console.error('Failed to add user to Resend contacts:', error);
+    console.error('Failed to send email:', error);
   }
 }
 
