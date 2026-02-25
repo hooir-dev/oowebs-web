@@ -14,11 +14,11 @@ import {
 import { isTrackingEnabled } from "@/lib/tracking/shared";
 import { redis } from "@/lib/upstash";
 import { betterAuth, BetterAuthOptions } from "better-auth";
-import { cache } from "react";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { admin, anonymous, captcha, emailOTP, lastLoginMethod, magicLink, oneTap } from "better-auth/plugins";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 /**
  * Create Better Auth configuration options
@@ -124,7 +124,10 @@ function createAuthConfig(databaseInstance: ReturnType<typeof getDb>): BetterAut
       : [process.env.NEXT_PUBLIC_SITE_URL!],
     plugins: [
       ...(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? [oneTap()] : []),
-      ...(process.env.TURNSTILE_SECRET_KEY ? [captcha({ provider: "cloudflare-turnstile", secretKey: process.env.TURNSTILE_SECRET_KEY })] : []),
+      ...(process.env.TURNSTILE_SECRET_KEY ? [captcha({
+        provider: "cloudflare-turnstile",
+        secretKey: process.env.TURNSTILE_SECRET_KEY,
+      })] : []),
       magicLink({
         sendMagicLink: async ({ email, url }) => {
           await sendEmail({ email, subject: `Sign in to ${siteConfig.name}`, react: MagicLinkEmail, reactProps: { url } })
@@ -166,3 +169,4 @@ export const getAuth = cache(() => betterAuth(createAuthConfig(getDb())));
 
 // Re-export types
 export type { BetterAuthOptions };
+

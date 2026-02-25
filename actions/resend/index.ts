@@ -12,6 +12,15 @@ interface SendEmailProps {
   isAddContacts?: boolean;
 }
 
+// Dynamically import react-dom/server to avoid Next.js build issues
+async function renderEmailToHtml(element: React.ReactElement): Promise<string> {
+  // Use dynamic import with .edge suffix for Cloudflare Workers compatibility
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const htmlBody = renderToStaticMarkup(element);
+  const doctype = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">';
+  return `${doctype}${htmlBody.replace(/<!DOCTYPE.*?>/i, '')}`;
+}
+
 export async function sendEmail({
   email,
   subject,
@@ -41,15 +50,19 @@ export async function sendEmail({
     const unsubscribeToken = Buffer.from(email).toString('base64');
     const unsubscribeLinkEN = `${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe/newsletter?token=${unsubscribeToken}`;
 
-    const emailContent = reactProps
+    const emailElement = reactProps
       ? React.createElement(react as React.ComponentType<any>, reactProps)
       : (react as React.ReactElement);
+
+    // Render React component to HTML string
+    // Using dynamic import to avoid Next.js build issues with react-dom/server
+    const html = await renderEmailToHtml(emailElement as React.ReactElement);
 
     await resend.emails.send({
       from,
       to,
       subject,
-      react: emailContent,
+      html,
       headers: {
         "List-Unsubscribe": `<${unsubscribeLinkEN}>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
