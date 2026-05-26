@@ -2,83 +2,124 @@ import { listPublishedPostsAction } from '@/actions/posts/posts'
 import { siteConfig } from '@/config/site'
 import { DEFAULT_LOCALE, LOCALES } from '@/i18n/routing'
 import { blogCms } from '@/lib/cms'
+import { getDb } from '@/lib/db'
+import { posts as postsSchema } from '@/lib/db/schema'
+import { eq, max } from 'drizzle-orm'
 import { MetadataRoute } from 'next'
 
 const siteUrl = siteConfig.url
 
-type ChangeFrequency = 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never' | undefined
+// Fixed baseline date for static pages (avoids sitemap churn on every build).
+// Edge Runtime compatible: no fs/process.cwd() access.
+const STATIC_PAGE_MTIME = new Date('2024-01-01')
+
+type ChangeFrequency =
+  | 'always'
+  | 'hourly'
+  | 'daily'
+  | 'weekly'
+  | 'monthly'
+  | 'yearly'
+  | 'never'
+  | undefined
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const db = getDb()
   // Static pages
-  const staticPages = [
-    '',
-  ]
+  const staticPages = ['']
 
-  const pages = LOCALES.flatMap(locale => {
-    return staticPages.map(page => ({
+  const pages = LOCALES.flatMap((locale) => {
+    return staticPages.map((page) => ({
       url: `${siteUrl}${locale === DEFAULT_LOCALE ? '' : `/${locale}`}${page}`,
-      lastModified: new Date(),
+      lastModified: STATIC_PAGE_MTIME,
       changeFrequency: 'daily' as ChangeFrequency,
       priority: page === '' ? 1.0 : 0.8,
     }))
   })
 
-  const allBlogSitemapEntries: MetadataRoute.Sitemap = [];
+  const allBlogSitemapEntries: MetadataRoute.Sitemap = []
+
+  const [latestBlogResult] = await db
+    .select({ latest: max(postsSchema.updatedAt) })
+    .from(postsSchema)
+    .where(eq(postsSchema.postType, 'blog'))
+  const blogContentMtime = latestBlogResult?.latest
+    ? new Date(latestBlogResult.latest)
+    : STATIC_PAGE_MTIME
+
+  // Add blog list page
+  for (const locale of LOCALES) {
+    allBlogSitemapEntries.push({
+      url: `${siteUrl}${locale === DEFAULT_LOCALE ? '' : `/${locale}`}/blog`,
+      lastModified: blogContentMtime,
+      changeFrequency: 'daily' as ChangeFrequency,
+      priority: 0.8,
+    })
+  }
 
   for (const locale of LOCALES) {
-    const { posts: localPosts } = await blogCms.getLocalList(locale);
+    const { posts: localPosts } = await blogCms.getLocalList(locale)
     localPosts
-      .filter((post) => post.slug && post.status !== "draft")
+      .filter((post) => post.slug && post.status !== 'draft')
       .forEach((post) => {
-        const slugPart = post.slug.replace(/^\//, "").replace(/^blogs\//, "");
+        const slugPart = post.slug.replace(/^\//, '').replace(/^blogs\//, '')
         if (slugPart) {
           allBlogSitemapEntries.push({
             url: `${siteUrl}${locale === DEFAULT_LOCALE ? '' : `/${locale}`}/blog/${slugPart}`,
-            lastModified: post.metadata?.updatedAt || post.publishedAt || new Date(),
+            lastModified:
+              post.metadata?.updatedAt || post.publishedAt || new Date(),
             changeFrequency: 'daily' as ChangeFrequency,
             priority: 0.7,
-          });
+          })
         }
-      });
+      })
   }
 
   for (const locale of LOCALES) {
     const serverResult = await listPublishedPostsAction({
       locale: locale,
       pageSize: 1000,
-      visibility: "public",
-      postType: "blog",
-    });
+      visibility: 'public',
+      postType: 'blog',
+    })
     if (serverResult.success && serverResult.data?.posts) {
       serverResult.data.posts.forEach((post) => {
-        const slugPart = post.slug?.replace(/^\//, "").replace(/^blogs\//, "");
+        const slugPart = post.slug?.replace(/^\//, '').replace(/^blogs\//, '')
         if (slugPart) {
           allBlogSitemapEntries.push({
             url: `${siteUrl}${locale === DEFAULT_LOCALE ? '' : `/${locale}`}/blog/${slugPart}`,
             lastModified: post.publishedAt || new Date(),
             changeFrequency: 'daily' as ChangeFrequency,
             priority: 0.7,
-          });
+          })
         }
-      });
+      })
     }
   }
 
   const uniqueBlogPostEntries = Array.from(
-    new Map(allBlogSitemapEntries.map((entry) => [entry.url, entry])).values()
-  );
+    new Map(allBlogSitemapEntries.map((entry) => [entry.url, entry])).values(),
+  )
 
   // Glossary entries (server-side only, no local file system access)
-  const allGlossarySitemapEntries: MetadataRoute.Sitemap = [];
+  const allGlossarySitemapEntries: MetadataRoute.Sitemap = []
+
+  const [latestGlossaryResult] = await db
+    .select({ latest: max(postsSchema.updatedAt) })
+    .from(postsSchema)
+    .where(eq(postsSchema.postType, 'glossary'))
+  const glossaryContentMtime = latestGlossaryResult?.latest
+    ? new Date(latestGlossaryResult.latest)
+    : STATIC_PAGE_MTIME
 
   // Add glossary list page
   for (const locale of LOCALES) {
     allGlossarySitemapEntries.push({
       url: `${siteUrl}${locale === DEFAULT_LOCALE ? '' : `/${locale}`}/glossary`,
-      lastModified: new Date(),
+      lastModified: glossaryContentMtime,
       changeFrequency: 'daily' as ChangeFrequency,
       priority: 0.8,
-    });
+    })
   }
 
   // Add glossary entries
@@ -86,31 +127,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const serverResult = await listPublishedPostsAction({
       locale: locale,
       pageSize: 1000,
-      visibility: "public",
-      postType: "glossary",
-    });
+      visibility: 'public',
+      postType: 'glossary',
+    })
     if (serverResult.success && serverResult.data?.posts) {
       serverResult.data.posts.forEach((post) => {
-        const slugPart = post.slug?.replace(/^\//, "").replace(/^glossary\//, "");
+        const slugPart = post.slug
+          ?.replace(/^\//, '')
+          .replace(/^glossary\//, '')
         if (slugPart) {
           allGlossarySitemapEntries.push({
             url: `${siteUrl}${locale === DEFAULT_LOCALE ? '' : `/${locale}`}/glossary/${slugPart}`,
             lastModified: post.publishedAt || new Date(),
             changeFrequency: 'daily' as ChangeFrequency,
             priority: 0.7,
-          });
+          })
         }
-      });
+      })
     }
   }
 
   const uniqueGlossaryEntries = Array.from(
-    new Map(allGlossarySitemapEntries.map((entry) => [entry.url, entry])).values()
-  );
+    new Map(
+      allGlossarySitemapEntries.map((entry) => [entry.url, entry]),
+    ).values(),
+  )
 
-  return [
-    ...pages,
-    ...uniqueBlogPostEntries,
-    ...uniqueGlossaryEntries
-  ]
+  return [...pages, ...uniqueBlogPostEntries, ...uniqueGlossaryEntries]
 }
