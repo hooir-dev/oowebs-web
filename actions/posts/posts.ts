@@ -8,26 +8,9 @@ import { getDb } from '@/lib/db'
 import { posts as postsSchema, PostStatus, postTags as postTagsSchema, PostType, subscriptions as subscriptionsSchema, tags as tagsSchema } from '@/lib/db/schema'
 import { getErrorMessage } from '@/lib/error-utils'
 import { PostWithTags, PublicPost, PublicPostWithContent } from '@/types/cms'
-import { and, count, desc, eq, getTableColumns, ilike, inArray, or, sql } from 'drizzle-orm'
+import { and, count, desc, eq, ilike, inArray, or } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-
-/**
- * Normalizes a PostgreSQL array_agg result to a JavaScript string array.
- * In Cloudflare Workers + Hyperdrive, array_agg returns a PG literal like `{val1,val2}`
- * instead of a JS array. This handles both formats.
- */
-function parsePostgresArray(value: unknown): string[] {
-  if (Array.isArray(value)) return value.filter(Boolean)
-  if (typeof value === 'string') {
-    if (value === '{}') return []
-    return value
-      .replace(/^{|}$/g, '')
-      .split(',')
-      .filter((v) => v && v !== 'NULL')
-  }
-  return []
-}
 
 export type PostListItem = Omit<typeof postsSchema.$inferSelect, 'content'>
 
@@ -498,6 +481,8 @@ export async function listPublishedPostsAction({
   visibility,
   locale = DEFAULT_LOCALE,
 }: ListPublishedPostsParams): Promise<ListPublishedPostsResult> {
+  const db = getDb();
+
   try {
     const conditions = [eq(postsSchema.status, 'published')]
     if (visibility) {
@@ -508,57 +493,68 @@ export async function listPublishedPostsAction({
       conditions.push(eq(postsSchema.language, locale))
     }
 
-    const db = getDb();
-
-    const postsSubquery = db
-      .$with('posts_with_tags')
-      .as(
-        db
-          .select({
-            ...getTableColumns(postsSchema),
-            tag_ids: sql<string[]>`array_agg(${postTagsSchema.tagId})`.as('tag_ids'),
-            tag_names: sql<string[]>`array_agg(${tagsSchema.name})`.as('tag_names'),
-          })
-          .from(postsSchema)
-          .leftJoin(
-            postTagsSchema,
-            eq(postsSchema.id, postTagsSchema.postId)
-          )
-          .leftJoin(tagsSchema, eq(postTagsSchema.tagId, tagsSchema.id))
-          .where(and(...conditions))
-          .groupBy(postsSchema.id)
-      )
-
-    let query = db.with(postsSubquery).select().from(postsSubquery)
-    let countQuery = db.with(postsSubquery).select({ value: count() }).from(postsSubquery)
-
+    // Semi-join via subquery hits idx_post_tags_tag_id, planner reduces to
+    // posts.id IN (...). Replaces the broken `${tagId} = ANY(tag_ids)` whose
+    // builder result was previously discarded.
     if (tagId) {
-      query.where(sql`${tagId} = ANY(tag_ids)`)
-      countQuery.where(sql`${tagId} = ANY(tag_ids)`)
+      const postIdsWithTag = db
+        .select({ postId: postTagsSchema.postId })
+        .from(postTagsSchema)
+        .where(eq(postTagsSchema.tagId, tagId))
+      conditions.push(inArray(postsSchema.id, postIdsWithTag))
     }
 
-    const paginatedQuery = query
+    const whereCondition = and(...conditions)
+
+    const postsQuery = db
+      .select()
+      .from(postsSchema)
+      .where(whereCondition)
       .orderBy(
-        desc(postsSubquery.isPinned),
-        desc(postsSubquery.publishedAt),
-        desc(postsSubquery.createdAt)
+        desc(postsSchema.isPinned),
+        desc(postsSchema.publishedAt),
+        desc(postsSchema.createdAt)
       )
       .limit(pageSize)
       .offset(pageIndex * pageSize)
 
-    const [data, countResult] = await Promise.all([paginatedQuery, countQuery])
+    const countQuery = db
+      .select({ value: count() })
+      .from(postsSchema)
+      .where(whereCondition)
 
-    const postsWithProcessedTags = (data || []).map((post) => {
-      const tagNames = parsePostgresArray(post.tag_names).join(', ') || null
-      const { tag_ids, tag_names, ...restOfPost } = post
+    const [postsData, countResult] = await Promise.all([postsQuery, countQuery])
+
+    const postIds = postsData.map((p) => p.id)
+    const tagRows =
+      postIds.length > 0
+        ? await db
+            .select({
+              postId: postTagsSchema.postId,
+              tagName: tagsSchema.name,
+            })
+            .from(postTagsSchema)
+            .innerJoin(tagsSchema, eq(postTagsSchema.tagId, tagsSchema.id))
+            .where(inArray(postTagsSchema.postId, postIds))
+        : []
+
+    const tagsByPostId = tagRows.reduce<Record<string, string[]>>((acc, row) => {
+      if (!acc[row.postId]) acc[row.postId] = []
+      acc[row.postId].push(row.tagName)
+      return acc
+    }, {})
+
+    const postsWithProcessedTags: PublicPost[] = postsData.map((post) => {
+      const names = tagsByPostId[post.id]
+      const { content: _content, ...rest } = post
       return {
-        ...restOfPost,
-        tags: tagNames,
+        ...rest,
+        tags: names && names.length > 0 ? names.join(', ') : null,
       }
     })
 
     return actionResponse.success({
-      posts: postsWithProcessedTags as unknown as PublicPost[],
+      posts: postsWithProcessedTags,
       count: countResult[0].value,
     })
   } catch (error) {
@@ -804,88 +800,83 @@ export async function getRelatedPostsAction({
   locale = DEFAULT_LOCALE,
   limit = 10,
 }: GetRelatedPostsParams): Promise<GetRelatedPostsResult> {
+  const db = getDb();
+
   try {
-
-    const db = getDb();
-
-    // Get tags for the current post
+    // NOTE: keeps the prior "first tag" semantics — only one tag of the current
+    // post is used to discover related posts. If a post has multiple tags,
+    // posts that share a different tag won't surface. Switch to selecting all
+    // tagIds and using inArray here if you want broader matching.
     const postTagsData = await db
       .select({ tagId: postTagsSchema.tagId })
       .from(postTagsSchema)
       .where(eq(postTagsSchema.postId, postId))
       .limit(1)
 
-    if (!postTagsData || postTagsData.length === 0) {
-      // No tags, return empty array
+    if (postTagsData.length === 0) {
       return actionResponse.success({ posts: [] })
     }
 
     const tagId = postTagsData[0].tagId
 
-    // Find other posts with the same tag
-    const relatedPostIds = await db
+    const postIdsWithTag = db
       .select({ postId: postTagsSchema.postId })
       .from(postTagsSchema)
       .where(eq(postTagsSchema.tagId, tagId))
 
-    const postIdsArray = relatedPostIds
-      .map((r) => r.postId)
-      .filter((id) => id !== postId) // Exclude current post
+    // Fetch one extra so we can drop the current post and still hit `limit`
+    const relatedPostsData = await db
+      .select()
+      .from(postsSchema)
+      .where(
+        and(
+          inArray(postsSchema.id, postIdsWithTag),
+          eq(postsSchema.status, 'published'),
+          eq(postsSchema.postType, postType),
+          eq(postsSchema.language, locale)
+        )
+      )
+      .orderBy(
+        desc(postsSchema.isPinned),
+        desc(postsSchema.publishedAt),
+        desc(postsSchema.createdAt)
+      )
+      .limit(limit + 1)
 
-    if (postIdsArray.length === 0) {
+    const filtered = relatedPostsData
+      .filter((p) => p.id !== postId)
+      .slice(0, limit)
+
+    if (filtered.length === 0) {
       return actionResponse.success({ posts: [] })
     }
 
-    // Get the related posts with tag names
-    const postsSubquery = db
-      .$with('posts_with_tags')
-      .as(
-        db
-          .select({
-            ...getTableColumns(postsSchema),
-            tag_ids: sql<string[]>`array_agg(${postTagsSchema.tagId})`.as('tag_ids'),
-            tag_names: sql<string[]>`array_agg(${tagsSchema.name})`.as('tag_names'),
-          })
-          .from(postsSchema)
-          .leftJoin(
-            postTagsSchema,
-            eq(postsSchema.id, postTagsSchema.postId)
-          )
-          .leftJoin(tagsSchema, eq(postTagsSchema.tagId, tagsSchema.id))
-          .where(
-            and(
-              inArray(postsSchema.id, postIdsArray),
-              eq(postsSchema.status, 'published'),
-              eq(postsSchema.postType, postType),
-              eq(postsSchema.language, locale),
-            )
-          )
-          .groupBy(postsSchema.id)
-      )
+    const relatedPostIdsList = filtered.map((p) => p.id)
+    const tagRows = await db
+      .select({
+        postId: postTagsSchema.postId,
+        tagName: tagsSchema.name,
+      })
+      .from(postTagsSchema)
+      .innerJoin(tagsSchema, eq(postTagsSchema.tagId, tagsSchema.id))
+      .where(inArray(postTagsSchema.postId, relatedPostIdsList))
 
-    const data = await db
-      .with(postsSubquery)
-      .select()
-      .from(postsSubquery)
-      .orderBy(
-        desc(postsSubquery.isPinned),
-        desc(postsSubquery.publishedAt),
-        desc(postsSubquery.createdAt)
-      )
-      .limit(limit)
+    const tagsByPostId = tagRows.reduce<Record<string, string[]>>((acc, row) => {
+      if (!acc[row.postId]) acc[row.postId] = []
+      acc[row.postId].push(row.tagName)
+      return acc
+    }, {})
 
-    const postsWithProcessedTags = (data || []).map((post) => {
-      const tagNames = parsePostgresArray(post.tag_names).join(', ') || null
-      const { tag_ids, tag_names, content, ...restOfPost } = post
+    const postsWithProcessedTags: PublicPost[] = filtered.map((post) => {
+      const names = tagsByPostId[post.id]
+      const { content: _content, ...rest } = post
       return {
-        ...restOfPost,
-        tags: tagNames,
+        ...rest,
+        tags: names && names.length > 0 ? names.join(', ') : null,
       }
     })
 
-    return actionResponse.success({
-      posts: postsWithProcessedTags as unknown as PublicPost[],
-    })
+    return actionResponse.success({ posts: postsWithProcessedTags })
   } catch (error) {
     console.error('Get Related Posts Action Failed:', error)
     const errorMessage = getErrorMessage(error)
