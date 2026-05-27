@@ -28,7 +28,7 @@ export default function LoginButton() {
 
   return (
     <>
-      <Button onClick={handleLogin} variant="default" className={`shadow-lg`}>
+      <Button onClick={handleLogin} size="sm">
         {t("Button.signIn")}
       </Button>
 

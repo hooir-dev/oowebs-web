@@ -8,6 +8,11 @@ export const LOCALE_NAMES: Record<string, string> = {
   'zh': "中文",
   'ja': "日本語",
 };
+export const SHORT_LOCALE_NAMES: Record<string, string> = {
+  'en': 'EN',
+  'zh': '中',
+  'ja': '日',
+};
 export const LOCALE_TO_HREFLANG: Record<string, string> = {
   'en': 'en-US',
   'zh': 'zh-CN',

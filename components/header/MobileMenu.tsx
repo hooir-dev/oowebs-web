@@ -27,7 +27,7 @@ export default function MobileMenu() {
   const headerLinks: HeaderLink[] = tHeader.raw("links");
   const pricingLink = headerLinks.find((link) => link.id === "pricing");
   if (pricingLink) {
-    pricingLink.href = process.env.NEXT_PUBLIC_PRICING_PATH!;
+    pricingLink.href = process.env.NEXT_PUBLIC_PRICING_PATH || pricingLink.href;
   }
 
   return (
@@ -105,8 +105,8 @@ export default function MobileMenu() {
           )}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <div className="flex items-center justify-between px-1">
-          <LocaleSwitcher />
+        <div className="flex items-center justify-between px-2 py-1.5">
+          <LocaleSwitcher variant="group" />
           <ThemeToggle />
         </div>
       </DropdownMenuContent>
