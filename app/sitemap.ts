@@ -11,7 +11,7 @@ const siteUrl = siteConfig.url
 
 // Fixed baseline date for static pages (avoids sitemap churn on every build).
 // Edge Runtime compatible: no fs/process.cwd() access.
-const STATIC_PAGE_MTIME = new Date('2024-01-01')
+const STATIC_PAGE_MTIME = new Date(new Date().getFullYear(), 0, 1)
 
 type ChangeFrequency =
   | 'always'
