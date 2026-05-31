@@ -94,13 +94,14 @@ const pricingPlanFormSchema = z.object({
   groupSlug: z.string().optional(),
   cardTitle: z.string().min(1, "Card title is required."),
   cardDescription: z.string().optional().nullable(),
-  provider: z.enum(["none", "stripe", "creem"]),
+  provider: z.enum(["none", "stripe", "creem", "paypal"]),
   stripePriceId: z.string().optional().nullable(),
   stripeProductId: z.string().optional().nullable(),
   stripeCouponId: z.string().optional().nullable(),
   enableManualInputCoupon: z.boolean().optional().nullable(),
   creemProductId: z.string().optional().nullable(),
   creemDiscountCode: z.string().optional().nullable(),
+  paypalPlanId: z.string().optional().nullable(),
   paymentType: z.string().optional().nullable(),
   recurringInterval: z.string().optional().nullable(),
   price: z.number().optional().nullable(),
@@ -147,6 +148,7 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
   const [isVerifyingCreem, setIsVerifyingCreem] = useState(false);
   const [isVerifyingCreemDiscount, setIsVerifyingCreemDiscount] =
     useState(false);
+  const [isVerifyingPayPal, setIsVerifyingPayPal] = useState(false);
   const [isFetchingCoupons, setIsFetchingCoupons] = useState(false);
   const [coupons, setCoupons] = useState<any[]>([]);
   const [isEditMode, setIsEditMode] = useState(false);
@@ -169,6 +171,7 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
       enableManualInputCoupon: initialData?.enableManualInputCoupon ?? false,
       creemProductId: initialData?.creemProductId ?? "",
       creemDiscountCode: initialData?.creemDiscountCode ?? "",
+      paypalPlanId: initialData?.paypalPlanId ?? "",
       paymentType: initialData?.paymentType ?? null,
       recurringInterval: initialData?.recurringInterval ?? null,
       price: Number(initialData?.price) ?? undefined,
@@ -238,6 +241,28 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
   const watchEnvironment = form.watch("environment");
   const watchIsHighlighted = form.watch("isHighlighted");
   const watchStripeCouponId = form.watch("stripeCouponId");
+  const watchPayPalPlanId = form.watch("paypalPlanId");
+  const watchPaymentType = form.watch("paymentType");
+
+  useEffect(() => {
+    // Auto-reset to one-time payment config when PayPal Plan ID changes from a value to empty
+    if (
+      watchPayPalPlanId === "" &&
+      initialData?.paypalPlanId &&
+      watchProvider === "paypal"
+    ) {
+      form.setValue("paymentType", "one_time", { shouldValidate: true });
+      form.setValue("recurringInterval", "", { shouldValidate: true });
+      form.setValue("price", undefined, { shouldValidate: true });
+      form.setValue("currency", "", { shouldValidate: true });
+    }
+  }, [watchPayPalPlanId, initialData?.paypalPlanId, watchProvider, form]);
+
+  useEffect(() => {
+    if (watchPaymentType === "one_time" || watchPaymentType === "onetime") {
+      form.setValue("recurringInterval", "", { shouldValidate: true });
+    }
+  }, [watchPaymentType, form]);
 
   // useEffect(() => {
   //   if (watchStripePriceId !== initialData?.stripePriceId) {
@@ -478,6 +503,108 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
     }
   };
 
+  const handlePayPalVerify = async () => {
+    const paypalPlanId = form.getValues("paypalPlanId");
+    if (!paypalPlanId) {
+      toast.error("PayPal Plan ID is required");
+      return;
+    }
+    setIsVerifyingPayPal(true);
+    try {
+      const response = await fetch("/api/admin/paypal/verify-plan", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ planId: paypalPlanId }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to verify PayPal plan");
+      }
+
+      if (!result.success) {
+        throw new Error(result.error || "PayPal plan verification failed");
+      }
+
+      // PayPal Billing Plans are subscriptions
+      form.setValue("paymentType", "recurring", {
+        shouldValidate: true,
+      });
+
+      // Extract interval info from billing_cycles
+      const billingCycle = result.data.billingCycles?.[0];
+      if (billingCycle?.frequency?.interval_unit) {
+        const interval = billingCycle.frequency.interval_unit.toLowerCase();
+        form.setValue(
+          "recurringInterval",
+          interval === "month"
+            ? "month"
+            : interval === "year"
+              ? "year"
+              : interval,
+          {
+            shouldValidate: true,
+          }
+        );
+      }
+
+      // Set price (PayPal price value is already in major currency units)
+      const priceValue = billingCycle?.price?.value;
+      const currency = billingCycle?.price?.currency_code;
+      if (priceValue) {
+        form.setValue("price", parseFloat(priceValue), {
+          shouldValidate: true,
+        });
+      }
+      if (currency) {
+        form.setValue("currency", currency, { shouldValidate: true });
+      }
+
+      // Format display price
+      if (priceValue && currency) {
+        const formattedPrice = await formatCurrency(
+          parseFloat(priceValue),
+          currency
+        );
+        if (!form.getValues("displayPrice")) {
+          form.setValue("displayPrice", formattedPrice, {
+            shouldValidate: true,
+          });
+        }
+        if (!form.getValues("priceSuffix")) {
+          const interval = billingCycle?.frequency?.interval_unit;
+          form.setValue(
+            "priceSuffix",
+            interval === "MONTH"
+              ? "/month"
+              : interval === "YEAR"
+                ? "/year"
+                : `/${interval?.toLowerCase()}`,
+            {
+              shouldValidate: true,
+            }
+          );
+        }
+      }
+
+      form.setValue("buttonLink", "", { shouldValidate: true });
+
+      toast.success("PayPal Plan verified successfully", {
+        description: `Plan: ${result.data.name} (${result.data.status})`,
+      });
+    } catch (error: any) {
+      console.error("PayPal verification failed:", error);
+      toast.error("Failed to verify PayPal plan", {
+        description: error.message || error.props,
+      });
+    } finally {
+      setIsVerifyingPayPal(false);
+    }
+  };
+
   const getLangTemplate = () => {
     const currentValues = form.getValues();
     const locales = LOCALES;
@@ -656,14 +783,24 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
 
       // Clean up fields based on provider
       if (payload.provider === "stripe") {
-        // Remove Creem fields when provider is Stripe
+        // Remove Creem and PayPal fields when provider is Stripe
         payload.creemProductId = null;
         payload.creemDiscountCode = null;
+        payload.paypalPlanId = null;
       } else if (payload.provider === "creem") {
-        // Remove Stripe fields when provider is Creem
+        // Remove Stripe and PayPal fields when provider is Creem
         payload.stripePriceId = null;
         payload.stripeProductId = null;
         payload.stripeCouponId = null;
+        payload.enableManualInputCoupon = false;
+        payload.paypalPlanId = null;
+      } else if (payload.provider === "paypal") {
+        // Remove Stripe and Creem fields when provider is PayPal
+        payload.stripePriceId = null;
+        payload.stripeProductId = null;
+        payload.stripeCouponId = null;
+        payload.creemProductId = null;
+        payload.creemDiscountCode = null;
         payload.enableManualInputCoupon = false;
       } else if (payload.provider === "none") {
         // Remove all fields when provider is none
@@ -672,6 +809,7 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
         payload.stripeCouponId = null;
         payload.creemProductId = null;
         payload.creemDiscountCode = null;
+        payload.paypalPlanId = null;
         payload.enableManualInputCoupon = false;
       }
 
@@ -719,7 +857,7 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
                 <CardTitle>{t("coreInformation")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-baseline">
                   <FormField
                     control={form.control}
                     name="environment"
@@ -807,8 +945,13 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
                         typeof value === "string" ? value : value[0];
                       field.onChange(newValue);
 
-                      // Clear shared fields in this card when provider changes
-                      form.setValue("paymentType", "");
+                      // Clear shared fields in this card when provider changes.
+                      // PayPal defaults to one-time payment (admin can switch to recurring).
+                      if (newValue === "paypal") {
+                        form.setValue("paymentType", "one_time");
+                      } else {
+                        form.setValue("paymentType", "");
+                      }
                       form.setValue("recurringInterval", "");
                       form.setValue("price", undefined);
                       form.setValue("currency", "");
@@ -836,6 +979,10 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
                               title="Stripe"
                             />
                             <ChoiceboxGroup.Item value="creem" title="Creem" />
+                            <ChoiceboxGroup.Item
+                              value="paypal"
+                              title="PayPal"
+                            />
                           </ChoiceboxGroup>
                         </FormControl>
                         <FormMessage />
@@ -952,7 +1099,93 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
                       />
                     )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {watchProvider === "paypal" && (
+                      <>
+                        <FormField
+                          control={form.control}
+                          name="paypalPlanId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>PayPal Billing Plan ID</FormLabel>
+                              <div className="flex items-center gap-2">
+                                <FormControl>
+                                  <Input
+                                    placeholder="P-..."
+                                    {...field}
+                                    value={field.value ?? ""}
+                                    disabled={isLoading || isVerifyingPayPal}
+                                  />
+                                </FormControl>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={handlePayPalVerify}
+                                  disabled={
+                                    !watchPayPalPlanId ||
+                                    isVerifyingPayPal ||
+                                    isLoading
+                                  }
+                                >
+                                  {isVerifyingPayPal ? (
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                  ) : null}
+                                  Verify & Fetch
+                                </Button>
+                              </div>
+                              <FormDescription>
+                                Enter the PayPal Billing Plan ID. For
+                                subscriptions only. Create a plan in your{" "}
+                                <a
+                                  href="https://www.paypal.com/billing/plans"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:underline"
+                                >
+                                  PayPal Dashboard
+                                </a>{" "}
+                                (or{" "}
+                                <a
+                                  href="https://www.sandbox.paypal.com/billing/plans"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:underline"
+                                >
+                                  Sandbox
+                                </a>
+                                ).
+                              </FormDescription>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <div className="rounded-md bg-blue-50 dark:bg-blue-950/30 p-4 text-sm text-blue-700 dark:text-blue-300">
+                          <p className="font-medium">
+                            PayPal Configuration Tips:
+                          </p>
+                          <ul className="mt-1 list-disc list-inside space-y-1">
+                            <li>
+                              For one-time payments: No PayPal Plan ID needed.
+                              Price and currency are used directly.
+                            </li>
+                            <li>
+                              For subscriptions: You must create a Billing Plan
+                              in the PayPal Dashboard first, then Verify &amp;
+                              Fetch.
+                            </li>
+                            <li>
+                              PayPal one-time payments use PayPal buttons (no
+                              page redirect).
+                            </li>
+                            <li>
+                              PayPal subscriptions redirect to PayPal for
+                              approval.
+                            </li>
+                          </ul>
+                        </div>
+                      </>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-baseline">
                       <FormField
                         control={form.control}
                         name="paymentType"
@@ -960,43 +1193,66 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
                           <FormItem>
                             <FormLabel>Payment Type</FormLabel>
                             <FormControl>
-                              <Input
-                                {...field}
-                                value={field.value ?? ""}
-                                readOnly={true}
-                                disabled={true}
-                                placeholder="Fetched from provider"
-                              />
+                              {watchProvider === "paypal" ? (
+                                <Select
+                                  onValueChange={field.onChange}
+                                  value={field.value ?? ""}
+                                  disabled={isLoading}
+                                >
+                                  <SelectTrigger className="w-full">
+                                    <SelectValue placeholder="Select payment type" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="one_time">
+                                      One-time
+                                    </SelectItem>
+                                    <SelectItem value="recurring">
+                                      Recurring
+                                    </SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              ) : (
+                                <Input
+                                  {...field}
+                                  value={field.value ?? ""}
+                                  readOnly={true}
+                                  disabled={true}
+                                  placeholder="Fetched from provider"
+                                />
+                              )}
                             </FormControl>
                             <FormMessage />
                           </FormItem>
                         )}
                       />
-                      <FormField
-                        control={form.control}
-                        name="recurringInterval"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Recurring Interval</FormLabel>
-                            <FormControl>
-                              <Input
-                                {...field}
-                                value={field.value ?? ""}
-                                readOnly={true}
-                                disabled={true}
-                                placeholder="Fetched from provider"
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
+                      {watchPaymentType !== "one_time" &&
+                        watchPaymentType !== "onetime" && (
+                          <FormField
+                            control={form.control}
+                            name="recurringInterval"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Recurring Interval</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    {...field}
+                                    value={field.value ?? ""}
+                                    readOnly={true}
+                                    disabled={true}
+                                    placeholder="Fetched from provider"
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
                         )}
-                      />
                       <FormField
                         control={form.control}
                         name="price"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Price (Numeric)</FormLabel>
+                            <FormLabel>Checkout Price (Numeric)</FormLabel>
                             <FormControl>
                               <Input
                                 type="number"
@@ -1014,11 +1270,19 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
                                       : Number(event.target.value)
                                   )
                                 }
-                                readOnly={true}
-                                disabled={true}
-                                placeholder="Fetched from provider"
+                                readOnly={watchProvider !== "paypal"}
+                                disabled={watchProvider !== "paypal"}
+                                placeholder={
+                                  watchProvider === "paypal"
+                                    ? "e.g., 9.99"
+                                    : "Fetched from provider"
+                                }
                               />
                             </FormControl>
+                            <FormDescription>
+                              The actual amount charged at checkout. Display
+                              price can be customized separately below.
+                            </FormDescription>
                             <FormMessage />
                           </FormItem>
                         )}
@@ -1033,11 +1297,18 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
                               <Input
                                 {...field}
                                 value={field.value ?? ""}
-                                readOnly={true}
-                                disabled={true}
-                                placeholder="Fetched from provider"
+                                readOnly={watchProvider !== "paypal"}
+                                disabled={watchProvider !== "paypal"}
+                                placeholder={
+                                  watchProvider === "paypal"
+                                    ? "e.g., USD"
+                                    : "Fetched from provider"
+                                }
                               />
                             </FormControl>
+                            <FormDescription>
+                              Common: USD, EUR, GBP, JPY, CNY, HKD, AUD, CAD.
+                            </FormDescription>
                             <FormMessage />
                           </FormItem>
                         )}
@@ -1214,7 +1485,7 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
                 <CardTitle>{t("displayAndContent")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-baseline">
                   <FormField
                     control={form.control}
                     name="displayPrice"
@@ -1258,7 +1529,7 @@ export function PricePlanForm({ initialData, planId }: PricePlanFormProps) {
                     )}
                   />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-baseline">
                   <FormField
                     control={form.control}
                     name="priceSuffix"

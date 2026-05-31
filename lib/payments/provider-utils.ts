@@ -17,7 +17,23 @@
 /**
  * Payment provider constants
  */
-export const ORDER_PROVIDERS = ["stripe", "creem"] as const;
+export const ORDER_PROVIDERS = ["stripe", "creem", "paypal"] as const;
+
+// ============================================================================
+// Order Status Utilities
+// ============================================================================
+
+/**
+ * Order status constants across all payment providers
+ */
+export const ORDER_STATUSES = {
+  PENDING: "pending",
+  SUCCEEDED: "succeeded",
+  REFUNDED: "refunded",
+  PARTIALLY_REFUNDED: "partially_refunded",
+  FAILED: "failed",
+  DECLINED: "declined",
+} as const;
 
 // ============================================================================
 // Payment Type Utilities

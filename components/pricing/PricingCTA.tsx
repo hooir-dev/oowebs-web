@@ -8,6 +8,7 @@ import { useLocale } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { PayPalCheckoutButton } from "./PayPalCheckoutButton";
 
 type PricingPlan = typeof pricingPlansSchema.$inferSelect;
 
@@ -24,6 +25,7 @@ export default function PricingCTA({ plan, localizedPlan }: Params) {
   const provider = plan.provider;
   const isCreem = provider === "creem";
   const isStripe = provider === "stripe";
+  const isPayPal = provider === "paypal";
 
   const handleCheckout = async (applyCoupon = true) => {
     const stripePriceId = plan.stripePriceId ?? null;
@@ -38,6 +40,20 @@ export default function PricingCTA({ plan, localizedPlan }: Params) {
       return;
     }
 
+    // PayPal one-time payments are handled by the PayPalCheckoutButton component
+    if (isPayPal && plan.paymentType === "one_time") {
+      toast.error("PayPal one-time payments should use PayPalCheckoutButton.");
+      return;
+    }
+    if (isPayPal && plan.paymentType === "recurring" && !plan.paypalPlanId) {
+      toast.error("PayPal Plan ID is missing for this subscription plan.");
+      return;
+    }
+    if (isPayPal && !plan.paymentType) {
+      toast.error("This plan is not configured for PayPal payments.");
+      return;
+    }
+
     setIsLoading(true);
     try {
       let requestBody: {
@@ -49,6 +65,9 @@ export default function PricingCTA({ plan, localizedPlan }: Params) {
 
         // Creem
         creemProductId?: string;
+
+        // PayPal
+        planId?: string;
       } = {
         provider: provider || "stripe",
       };
@@ -67,6 +86,10 @@ export default function PricingCTA({ plan, localizedPlan }: Params) {
           applyCoupon && plan.creemDiscountCode
             ? plan.creemDiscountCode
             : undefined;
+      }
+      // PayPal subscriptions use planId (redirect flow)
+      if (isPayPal) {
+        requestBody.planId = plan.id;
       }
 
       const response = await fetch("/api/payment/checkout-session", {
@@ -121,6 +144,35 @@ export default function PricingCTA({ plan, localizedPlan }: Params) {
 
   const allowManualCoupon =
     Boolean(defaultCouponCode) && plan.enableManualInputCoupon;
+
+  // For PayPal one-time payments, render the PayPal buttons (no page redirect)
+  if (isPayPal && plan.paymentType === "one_time") {
+    return (
+      <div className="mb-6">
+        <PayPalCheckoutButton
+          plan={plan}
+          onSuccess={(data) => {
+            const params = new URLSearchParams();
+            params.set("provider", "paypal");
+            params.set("order_id", data.orderId);
+            if (data.pending) {
+              params.set("pending", "true");
+            }
+            router.push(`/payment/success?${params.toString()}`);
+          }}
+        />
+      </div>
+    );
+  }
+
+  // Disable the purchase button for PayPal plans that are not fully configured
+  if (isPayPal && !plan.paymentType) {
+    return (
+      <Button disabled className="w-full py-5 mb-6">
+        Not Available
+      </Button>
+    );
+  }
 
   return (
     <div>

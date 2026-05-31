@@ -26,6 +26,7 @@ export const user = pgTable('user', {
   isAnonymous: boolean('is_anonymous').default(false).notNull(),
   referral: text('referral'),
   stripeCustomerId: text("stripe_customer_id").unique(),
+  paypalPayerId: text("paypal_payer_id").unique(), // PayPal Payer ID
   banned: boolean('banned'),
   banReason: text('ban_reason'),
   banExpires: timestamp('ban_expires'),
@@ -150,6 +151,7 @@ export const providerEnum = pgEnum('provider', [
   'none', // no payment feature
   'stripe',
   'creem',
+  'paypal',
 ])
 export type PaymentProvider = (typeof providerEnum.enumValues)[number]
 
@@ -193,6 +195,7 @@ export const pricingPlans = pgTable('pricing_plans', {
   stripeCouponId: varchar('stripe_coupon_id', { length: 255 }),
   creemProductId: varchar('creem_product_id', { length: 255 }),
   creemDiscountCode: varchar('creem_discount_code', { length: 255 }),
+  paypalPlanId: varchar('paypal_plan_id', { length: 255 }),
   enableManualInputCoupon: boolean('enable_manual_input_coupon')
     .default(false)
     .notNull(),

@@ -9,6 +9,7 @@ import { motion, Variants } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle,
+  Clock,
   CreditCard,
   Home,
   Loader2,
@@ -24,10 +25,12 @@ import { Suspense, useEffect, useState } from "react";
 const buildVerifySuccessUrl = ({
   sessionId,
   checkoutId,
+  subscriptionId,
   provider,
 }: {
   sessionId: string;
   checkoutId: string;
+  subscriptionId: string;
   provider: string;
 }) => {
   const baseUrl = "/api/payment/verify-success";
@@ -38,6 +41,10 @@ const buildVerifySuccessUrl = ({
     params.append("session_id", sessionId);
   } else if (provider === "creem") {
     params.append("checkout_id", checkoutId);
+  } else if (provider === "paypal") {
+    if (subscriptionId) {
+      params.append("subscription_id", subscriptionId);
+    }
   }
   params.append("provider", provider);
 
@@ -52,11 +59,13 @@ function SuccessContent() {
 
   const sessionId = searchParams.get("session_id");
   const checkoutId = searchParams.get("checkout_id");
+  const subscriptionId = searchParams.get("subscription_id");
+  const orderId = searchParams.get("order_id");
   const provider = searchParams.get("provider");
 
-  const [status, setStatus] = useState<"verifying" | "success" | "error">(
-    "verifying"
-  );
+  const [status, setStatus] = useState<
+    "verifying" | "pending" | "success" | "error"
+  >("verifying");
   const [paymentData, setPaymentData] = useState<{
     message: string;
     orderId?: string;
@@ -82,11 +91,43 @@ function SuccessContent() {
       return;
     }
 
+    // PayPal one-time payment: capture-order has already finalized it, so when
+    // an order_id is present (and there is no subscription_id) we can show the
+    // result directly without calling the verify endpoint.
+    if (provider === "paypal" && orderId && !subscriptionId) {
+      const isPending = searchParams.get("pending") === "true";
+      if (isPending) {
+        setStatus("pending");
+        setPaymentData({
+          message:
+            "Your payment is being verified by PayPal. This usually takes a few moments. You can check your dashboard for updates.",
+          orderId: orderId,
+          planName: "PayPal Payment",
+        });
+        return;
+      }
+      confetti({
+        particleCount: 120,
+        spread: 80,
+        origin: { y: 0.6 },
+        colors: ["#22c55e", "#3b82f6", "#f59e0b", "#ef4444"],
+      });
+      setStatus("success");
+      setPaymentData({
+        message: "Payment successful! Your plan has been updated.",
+        orderId: orderId,
+        planName: "PayPal Payment",
+      });
+      revalidateBenefits();
+      return;
+    }
+
     const verifySession = async () => {
       try {
         const url = buildVerifySuccessUrl({
           sessionId: sessionId ?? "",
           checkoutId: checkoutId ?? "",
+          subscriptionId: subscriptionId ?? "",
           provider: provider ?? "",
         });
         const response = await fetch(url, {
@@ -132,7 +173,16 @@ function SuccessContent() {
     };
 
     verifySession();
-  }, [sessionId, checkoutId, provider, locale, revalidateBenefits]);
+  }, [
+    sessionId,
+    checkoutId,
+    subscriptionId,
+    orderId,
+    provider,
+    locale,
+    revalidateBenefits,
+    searchParams,
+  ]);
 
   const fadeIn: Variants = {
     hidden: { opacity: 0, y: 10 },
@@ -277,6 +327,74 @@ function SuccessContent() {
     </motion.div>
   );
 
+  const renderPending = () => (
+    <motion.div
+      className="w-full max-w-md"
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+    >
+      <Card className="p-8 flex flex-col items-center text-center shadow-xl border-border/50 bg-background/80 backdrop-blur-xl relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-yellow-400 to-amber-600" />
+
+        <motion.div variants={fadeIn} className="mb-6 mt-2">
+          <div className="relative">
+            <div className="absolute inset-0 bg-yellow-100 rounded-full scale-150 opacity-20 animate-pulse dark:bg-yellow-900/20"></div>
+            <div className="relative bg-yellow-50 dark:bg-yellow-950/30 rounded-full p-4 ring-1 ring-yellow-100 dark:ring-yellow-900">
+              <Clock className="w-16 h-16 text-yellow-500" strokeWidth={1.5} />
+            </div>
+          </div>
+        </motion.div>
+
+        <motion.h1
+          variants={fadeIn}
+          className="text-2xl font-bold mb-3 tracking-tight"
+        >
+          Payment Processing
+        </motion.h1>
+        <motion.p
+          variants={fadeIn}
+          className="text-muted-foreground text-center mb-8 max-w-xs mx-auto text-balance"
+        >
+          {paymentData.message}
+        </motion.p>
+
+        {paymentData.orderId && (
+          <motion.div variants={fadeIn} className="w-full mb-8">
+            <div className="bg-muted/40 rounded-xl border border-border/50 p-4 space-y-3 text-sm">
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-muted-foreground">Order ID</span>
+                <span className="font-mono font-medium text-foreground bg-background px-2 py-0.5 rounded border border-border/50 text-xs">
+                  {paymentData.orderId}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground">Plan</span>
+                <span className="font-medium">
+                  {paymentData.planName || "-"}
+                </span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        <motion.div
+          variants={fadeIn}
+          className="flex flex-col sm:flex-row gap-3 w-full"
+        >
+          <Button variant="outline" className="flex-1" asChild>
+            <I18nLink href="/dashboard" title="Go to Dashboard" prefetch={true}>
+              Go to Dashboard <ArrowRight className="w-4 h-4 ml-1" />
+            </I18nLink>
+          </Button>
+          <Button className="flex-1" onClick={() => router.refresh()}>
+            <RefreshCw className="w-4 h-4" /> Refresh Status
+          </Button>
+        </motion.div>
+      </Card>
+    </motion.div>
+  );
+
   const renderError = () => (
     <motion.div
       className="w-full max-w-md"
@@ -332,6 +450,7 @@ function SuccessContent() {
   return (
     <div className="flex flex-col items-center justify-center min-h-[80vh] py-12 px-4 sm:px-6 lg:px-8 w-full">
       {status === "verifying" && renderVerifying()}
+      {status === "pending" && renderPending()}
       {status === "success" && renderSuccess()}
       {status === "error" && renderError()}
     </div>

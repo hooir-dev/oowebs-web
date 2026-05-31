@@ -7,6 +7,7 @@ import {
 import { getDb } from '@/lib/db';
 import { pricingPlans as pricingPlansSchema } from '@/lib/db/schema';
 import { getErrorMessage } from '@/lib/error-utils';
+import { createPayPalSubscription, isPayPalEnabled } from '@/lib/paypal';
 import { getURL } from '@/lib/url';
 import { eq } from 'drizzle-orm';
 
@@ -14,6 +15,7 @@ type RequestData = {
   provider?: string;
   stripePriceId?: string;
   creemProductId?: string;
+  planId?: string;
   couponCode?: string;
   referral?: string;
 };
@@ -105,6 +107,79 @@ export async function POST(req: Request) {
       return apiResponse.success({
         sessionId: sessionPayload.id,
         url: sessionPayload.checkout_url,
+      });
+    }
+
+    // PayPal subscription handling (one-time PayPal payments use /api/paypal/create-order)
+    if (provider === 'paypal') {
+      const { planId } = requestData;
+
+      if (!planId) {
+        return apiResponse.badRequest('Missing planId for PayPal subscription.');
+      }
+
+      if (!isPayPalEnabled) {
+        return apiResponse.serverError('PayPal is not configured.');
+      }
+
+      // Look up the pricingPlans row to get the paypalPlanId
+      const planResults = await db
+        .select({
+          id: pricingPlansSchema.id,
+          cardTitle: pricingPlansSchema.cardTitle,
+          paymentType: pricingPlansSchema.paymentType,
+          paypalPlanId: pricingPlansSchema.paypalPlanId,
+        })
+        .from(pricingPlansSchema)
+        .where(eq(pricingPlansSchema.id, planId))
+        .limit(1);
+
+      const plan = planResults[0];
+
+      if (!plan) {
+        return apiResponse.notFound('Plan not found.');
+      }
+
+      if (plan.paymentType !== 'recurring') {
+        if (!plan.paymentType) {
+          return apiResponse.badRequest('Plan payment type is not configured.');
+        }
+        return apiResponse.badRequest(
+          `Invalid paymentType: ${plan.paymentType}. For PayPal one-time payments, use /api/paypal/create-order.`
+        );
+      }
+
+      if (!plan.paypalPlanId) {
+        return apiResponse.badRequest(
+          'PayPal Plan ID is not configured for this plan.'
+        );
+      }
+
+      // Create the PayPal Subscription
+      const subscription = await createPayPalSubscription({
+        planId: plan.paypalPlanId,
+        subscriberEmail: user.email,
+        customIdData: {
+          userId: user.id,
+          planId: plan.id,
+          submitProductId: null,
+        },
+        returnUrl: getURL('payment/success?provider=paypal'),
+        cancelUrl: getURL(process.env.NEXT_PUBLIC_PRICING_PATH || '/pricing'),
+      });
+
+      // Get the approval URL
+      const approvalLink = subscription.links?.find(
+        (link) => link.rel === 'approve'
+      );
+
+      if (!approvalLink?.href) {
+        return apiResponse.serverError('Failed to get PayPal approval URL.');
+      }
+
+      return apiResponse.success({
+        subscriptionId: subscription.id,
+        url: approvalLink.href,
       });
     }
 
