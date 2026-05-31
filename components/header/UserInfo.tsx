@@ -7,7 +7,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { useRouter } from "@/i18n/routing";
+import { Link as I18nLink, useRouter } from "@/i18n/routing";
 import { authClient } from "@/lib/auth/auth-client";
 import { user as userSchema } from "@/lib/db/schema";
 import { ExternalLink, LogOutIcon } from "lucide-react";
@@ -73,24 +73,21 @@ export function UserInfo({ renderContainer, user }: UserInfoProps) {
       <DropdownMenuSeparator />
 
       {userMenus.map((menu) => (
-        <DropdownMenuItem
-          key={menu.name}
-          onClick={() => {
-            if (menu.target) {
-              window.open(menu.href, "_blank");
-            } else {
-              router.push(menu.href);
-            }
-          }}
-          className="cursor-pointer flex items-center gap-x-2"
-        >
-          {menu.icon ? (
-            <DynamicIcon name={menu.icon} className="h-4 w-4" />
-          ) : (
-            <span>{menu.name.slice(0, 1)}</span>
-          )}
-          <span>{menu.name}</span>
-          {menu.target && <ExternalLink className="w-4 h-4" />}
+        <DropdownMenuItem key={menu.name} asChild>
+          <I18nLink
+            href={menu.href}
+            target={menu.target || undefined}
+            rel={menu.target === "_blank" ? "noopener noreferrer" : undefined}
+            className="cursor-pointer flex items-center gap-x-2"
+          >
+            {menu.icon ? (
+              <DynamicIcon name={menu.icon} className="h-4 w-4" />
+            ) : (
+              <span>{menu.name.slice(0, 1)}</span>
+            )}
+            <span>{menu.name}</span>
+            {menu.target && <ExternalLink className="w-4 h-4" />}
+          </I18nLink>
         </DropdownMenuItem>
       ))}
 
@@ -100,17 +97,18 @@ export function UserInfo({ renderContainer, user }: UserInfoProps) {
             Admin Menu
           </DropdownMenuLabel>
           {adminMenus.map((menu) => (
-            <DropdownMenuItem
-              key={menu.name}
-              onClick={() => router.push(menu.href)}
-              className="cursor-pointer flex items-center gap-x-2"
-            >
-              {menu.icon ? (
-                <DynamicIcon name={menu.icon} className="h-4 w-4" />
-              ) : (
-                <span>{menu.name.slice(0, 1)}</span>
-              )}
-              <span>{menu.name}</span>
+            <DropdownMenuItem key={menu.name} asChild>
+              <I18nLink
+                href={menu.href}
+                className="cursor-pointer flex items-center gap-x-2"
+              >
+                {menu.icon ? (
+                  <DynamicIcon name={menu.icon} className="h-4 w-4" />
+                ) : (
+                  <span>{menu.name.slice(0, 1)}</span>
+                )}
+                <span>{menu.name}</span>
+              </I18nLink>
             </DropdownMenuItem>
           ))}
         </>

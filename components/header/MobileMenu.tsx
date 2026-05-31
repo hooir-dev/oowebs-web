@@ -63,7 +63,7 @@ export default function MobileMenu() {
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-40">
                   {link.items.map((child) => (
-                    <DropdownMenuItem key={child.name}>
+                    <DropdownMenuItem key={child.name} asChild>
                       <I18nLink
                         href={child.href}
                         title={child.name}
@@ -88,7 +88,7 @@ export default function MobileMenu() {
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             ) : (
-              <DropdownMenuItem key={link.name}>
+              <DropdownMenuItem key={link.name} asChild>
                 <I18nLink
                   href={link.href}
                   title={link.name}
