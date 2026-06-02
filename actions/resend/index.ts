@@ -4,6 +4,16 @@ import { actionResponse } from '@/lib/action-response';
 import resend from '@/lib/resend';
 import * as React from 'react';
 
+// Dynamic import avoids static bundling issues in the Cloudflare Workers
+// edge runtime, which may fail to resolve `react-dom/server` at module load.
+async function renderEmailToHtml(element: React.ReactElement): Promise<string> {
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const htmlBody = renderToStaticMarkup(element);
+  const doctype =
+    '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">';
+  return `${doctype}${htmlBody.replace(/<!DOCTYPE.*?>/i, '')}`;
+}
+
 interface SendEmailProps {
   email: string;
   subject: string;
@@ -55,15 +65,17 @@ export async function sendEmail({
     const from = `${senderName} <${senderEmail}>`;
     const to = email;
 
-    const emailContent = reactProps
+    const emailElement = reactProps
       ? React.createElement(react as React.ComponentType<any>, reactProps)
       : (react as React.ReactElement);
+
+    const html = await renderEmailToHtml(emailElement);
 
     const emailOptions: Parameters<typeof resend.emails.send>[0] = {
       from,
       to,
       subject,
-      react: emailContent,
+      html,
     };
 
     // Add unsubscribe headers only if hasUnsubscribeLink is true
