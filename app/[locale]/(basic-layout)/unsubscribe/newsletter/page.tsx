@@ -68,7 +68,7 @@ export default async function Page(props: { searchParams: SearchParams }) {
               token={token}
               email={tokenValidation.email}
               locale={currentLocale}
-              adminEmail={process.env.ADMIN_EMAIL || ""}
+              adminEmail={process.env.DEFAULT_ADMIN_EMAIL || ""}
             />
           ) : (
             <div className="space-y-6">
@@ -82,12 +82,12 @@ export default async function Page(props: { searchParams: SearchParams }) {
                 <p className="text-sm text-muted-foreground">
                   {t("unsubscribe.contactPrefix")}
                   <a
-                    href={`mailto:${process.env.ADMIN_EMAIL}`}
-                    title={process.env.ADMIN_EMAIL}
+                    href={`mailto:${process.env.DEFAULT_ADMIN_EMAIL}`}
+                    title={process.env.DEFAULT_ADMIN_EMAIL}
                     className="text-primary hover:text-primary/80 ml-1 hover:underline transition-colors"
                     target="_blank"
                   >
-                    {process.env.ADMIN_EMAIL}
+                    {process.env.DEFAULT_ADMIN_EMAIL}
                   </a>
                 </p>
               </div>

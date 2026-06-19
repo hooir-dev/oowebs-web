@@ -1,10 +1,10 @@
 'use server';
-import { removeUserFromContacts, sendEmail } from '@/actions/resend';
 import { siteConfig } from '@/config/site';
 import { NewsletterWelcomeEmail } from '@/emails/newsletter-welcome';
 import { DEFAULT_LOCALE } from '@/i18n/routing';
 import { actionResponse, ActionResult } from '@/lib/action-response';
 import { normalizeEmail, validateEmail } from '@/lib/email';
+import { removeContact, sendEmail } from '@/lib/mail';
 import { checkRateLimit, getClientIPFromHeaders } from '@/lib/upstash';
 import { REDIS_RATE_LIMIT_CONFIGS } from '@/lib/upstash/redis-rate-limit-configs';
 import { getTranslations } from 'next-intl/server';
@@ -33,20 +33,34 @@ export async function subscribeToNewsletter(email: string, locale = DEFAULT_LOCA
       return actionResponse.error(error || t('subscribe.invalidEmail'));
     }
 
-    const subject = `Welcome to ${siteConfig.name} Newsletter!`
+    const adminEmail = process.env.DEFAULT_ADMIN_EMAIL;
+    if (!adminEmail) {
+      return actionResponse.error('DEFAULT_ADMIN_EMAIL is not configured');
+    }
+
+    const subject = `Welcome to ${siteConfig.name} Newsletter!`;
     const unsubscribeToken = Buffer.from(normalizedEmail).toString('base64');
     const unsubscribeLink = `${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe/newsletter?token=${unsubscribeToken}`;
 
-    await sendEmail({
-      email: normalizedEmail,
+    const result = await sendEmail({
+      to: normalizedEmail,
+      from: { email: adminEmail, name: process.env.DEFAULT_ADMIN_NAME || siteConfig.name },
       subject,
       react: NewsletterWelcomeEmail,
       reactProps: {
         email: normalizedEmail,
-        unsubscribeLink: unsubscribeLink
+        unsubscribeLink: unsubscribeLink,
       },
-      isAddContacts: true
-    })
+      headers: {
+        'List-Unsubscribe': `<${unsubscribeLink}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      },
+      addToContacts: true,
+    });
+
+    if (!result.success) {
+      return actionResponse.error(t('subscribe.defaultErrorMessage'));
+    }
 
     return actionResponse.success({ email: normalizedEmail });
   } catch (error) {
@@ -71,7 +85,7 @@ export async function unsubscribeFromNewsletter(token: string, locale = DEFAULT_
     }
 
     // Remove user from contacts asynchronously (fire and forget)
-    removeUserFromContacts(normalizedEmail);
+    removeContact(normalizedEmail).catch(() => { });
 
     return actionResponse.success({ email: normalizedEmail });
   } catch (error) {

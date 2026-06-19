@@ -40,9 +40,13 @@ Cloudflare R2:
 - R2_BUCKET_NAME
 - R2_PUBLIC_URL
 
-Emails (Resend):
+Email:
+- DEFAULT_EMAIL_PROVIDER (resend | cloudflare, default: cloudflare)
+- DEFAULT_ADMIN_EMAIL
+- DEFAULT_ADMIN_NAME
 - RESEND_API_KEY
-- ADMIN_EMAIL
+- CLOUDFLARE_EMAIL_API_TOKEN (for REST API fallback / local dev)
+- CLOUDFLARE_ACCOUNT_ID (for REST API fallback / local dev)
 
 AI Providers:
 - OPENAI_API_KEY

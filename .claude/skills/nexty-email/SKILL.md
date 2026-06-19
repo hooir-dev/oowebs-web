@@ -45,7 +45,8 @@ interface MyNotificationEmailProps {
 // Define reusable styles
 const styles = {
   container: {
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    fontFamily:
+      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     maxWidth: "600px",
     margin: "0 auto",
     backgroundColor: "#f8fafc",
@@ -241,117 +242,88 @@ export default OrderConfirmationEmail;
 
 ## Sending Emails
 
-### Using Server Actions
+Use the provider-agnostic `sendEmail` from `lib/mail`. It routes to Cloudflare or Resend based on `DEFAULT_EMAIL_PROVIDER`.
+
+### Using lib/mail directly
 
 ```typescript
-// actions/resend/index.ts
-'use server';
+import { sendEmail } from "@/lib/mail";
+import { MyNotificationEmail } from "@/emails/my-notification";
 
-import { resend } from '@/lib/resend';
-import { actionResponse } from '@/lib/action-response';
-import { MyNotificationEmail } from '@/emails/my-notification';
+const result = await sendEmail({
+  to: "user@example.com",
+  from: {
+    email: process.env.DEFAULT_ADMIN_EMAIL!,
+    name: process.env.DEFAULT_ADMIN_NAME || "NEXTY",
+  },
+  subject: "You have a notification",
+  react: MyNotificationEmail,
+  reactProps: { userName: "Customer", actionUrl, message },
+});
 
-const FROM_EMAIL = `NEXTY <noreply@${process.env.NEXT_PUBLIC_SITE_URL?.replace('https://', '').replace('http://', '')}>`
-
-export async function sendMyNotificationEmail({
-  to,
-  userName,
-  actionUrl,
-  message,
-}: {
-  to: string;
-  userName: string;
-  actionUrl: string;
-  message: string;
-}) {
-  try {
-    const { data, error } = await resend.emails.send({
-      from: FROM_EMAIL,
-      to,
-      subject: 'You have a notification',
-      react: MyNotificationEmail({ userName, actionUrl, message }),
-    });
-
-    if (error) {
-      console.error('Email send error:', error);
-      return actionResponse.error(error.message);
-    }
-
-    return actionResponse.success({ id: data?.id });
-  } catch (error: any) {
-    console.error('Email error:', error);
-    return actionResponse.error(error.message || 'Failed to send email');
-  }
+if (!result.success) {
+  console.error("Email failed:", result.error);
 }
 ```
 
-### Direct Resend Client Usage
+### Explicitly choose a provider
 
 ```typescript
-import { resend } from '@/lib/resend';
-import { MyEmail } from '@/emails/my-email';
+import { sendEmail, sendEmailWithCloudflare, sendEmailWithResend } from "@/lib/mail";
 
-await resend.emails.send({
-  from: 'NEXTY <noreply@yourdomain.com>',
-  to: 'user@example.com',
-  subject: 'Subject Line',
-  react: MyEmail({ prop1: 'value1' }),
+// Use the default provider
+await sendEmail({ ... });
+
+// Force Cloudflare
+await sendEmail({ ... }, "cloudflare");
+await sendEmailWithCloudflare({ ... });
+
+// Force Resend
+await sendEmail({ ... }, "resend");
+await sendEmailWithResend({ ... });
+```
+
+### With Reply-To and multiple recipients
+
+```typescript
+await sendEmail({
+  to: ["user1@example.com", "user2@example.com"],
+  from: { email: "noreply@yourdomain.com", name: "NEXTY" },
+  replyTo: { email: "support@yourdomain.com", name: "Support" },
+  subject: "Announcement",
+  react: MyEmail,
+  reactProps: { ... },
 });
 ```
 
-### Sending to Multiple Recipients
+### Contacts / Newsletter
 
 ```typescript
-await resend.emails.send({
-  from: 'NEXTY <noreply@yourdomain.com>',
-  to: ['user1@example.com', 'user2@example.com'],
-  subject: 'Announcement',
-  react: MyEmail({ ... }),
-});
-```
+import { removeContact } from "@/lib/mail";
 
-### With Reply-To
-
-```typescript
-await resend.emails.send({
-  from: 'NEXTY <noreply@yourdomain.com>',
-  to: 'user@example.com',
-  replyTo: 'support@yourdomain.com',
-  subject: 'Subject',
-  react: MyEmail({ ... }),
-});
-```
-
-## Using Emails in Webhooks/Actions
-
-```typescript
-// Example: Send email after payment
-import { sendMyNotificationEmail } from '@/actions/resend';
-
-async function handlePaymentSuccess(userId: string, email: string) {
-  await sendMyNotificationEmail({
-    to: email,
-    userName: 'Customer',
-    actionUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/dashboard`,
-    message: 'Your payment was successful!',
-  });
-}
+// Unsubscribe: cleans both Resend contacts and Redis
+await removeContact(email);
 ```
 
 ## Important Guidelines
 
-1. **Use absolute URLs**: Always use `process.env.NEXT_PUBLIC_SITE_URL` for links
-2. **No Lucide icons**: Email clients don't support SVG icons from lucide-react
-3. **Inline styles**: Use inline style objects, not Tailwind classes
+1. **Use absolute URLs**: Always use `process.env.NEXT_PUBLIC_SITE_URL` for links.
+2. **No Lucide icons**: Email clients don't support SVG icons from lucide-react.
+3. **Inline styles**: Use inline style objects, not Tailwind classes.
 4. **Use standard HTML elements**: `<div>`, `<p>`, `<a>`, `<h1>`, `<img>`, etc.
-5. **Keep props serializable**: Only pass primitive types and simple objects
-6. **Test in email clients**: Send test emails and preview in Gmail, Outlook, etc. before production
+5. **Keep props serializable**: Only pass primitive types and simple objects.
+6. **React rendering is dynamic**: `lib/mail/render.tsx` dynamically imports `react-dom/server`; do not add a top-level `import 'react-dom/server'` in code that runs on Cloudflare Workers.
+7. **Test in email clients**: Send test emails and preview in Gmail, Outlook, etc. before production.
 
 ## Environment Variables
 
 ```
-RESEND_API_KEY
-ADMIN_EMAIL      # For admin notifications
+DEFAULT_EMAIL_PROVIDER=cloudflare   # or resend
+DEFAULT_ADMIN_EMAIL                 # Sender / admin notifications
+DEFAULT_ADMIN_NAME                  # Sender display name
+RESEND_API_KEY                      # Required when using Resend
+CLOUDFLARE_EMAIL_API_TOKEN          # Required for Cloudflare REST API fallback / local dev
+CLOUDFLARE_ACCOUNT_ID               # Required for Cloudflare REST API fallback / local dev
 ```
 
 ## Checklist

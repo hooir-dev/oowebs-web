@@ -1,10 +1,10 @@
-import { sendEmail } from "@/actions/resend";
 import { siteConfig } from "@/config/site";
 import MagicLinkEmail from '@/emails/magic-link-email';
 import OTPCodeEmail from '@/emails/otp-code-email';
 import { UserWelcomeEmail } from "@/emails/user-welcome";
 import { getDb } from '@/lib/db';
 import { account, session, user, verification } from "@/lib/db/schema";
+import { sendEmail } from "@/lib/mail";
 import {
   buildUserSourceData,
   parseTrackingCookie,
@@ -101,16 +101,26 @@ function createAuthConfig(databaseInstance: ReturnType<typeof getDb>): BetterAut
             }
             if (createdUser.email) {
               try {
-                const unsubscribeToken = Buffer.from(createdUser.email).toString('base64');
-                const unsubscribeLink = `${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe/newsletter?token=${unsubscribeToken}`;
-                await sendEmail({
-                  email: createdUser.email,
-                  subject: `Welcome to ${siteConfig.name}!`,
-                  react: UserWelcomeEmail,
-                  reactProps: { name: createdUser.name, email: createdUser.email, unsubscribeLink },
-                  isAddContacts: true
-                });
-                console.log(`Welcome email sent to ${createdUser.email}`);
+                const adminEmail = process.env.DEFAULT_ADMIN_EMAIL;
+                if (!adminEmail) {
+                  console.warn('DEFAULT_ADMIN_EMAIL is not configured, skipping welcome email.');
+                } else {
+                  const unsubscribeToken = Buffer.from(createdUser.email).toString('base64');
+                  const unsubscribeLink = `${process.env.NEXT_PUBLIC_SITE_URL}/unsubscribe/newsletter?token=${unsubscribeToken}`;
+                  const result = await sendEmail({
+                    to: createdUser.email,
+                    from: { email: adminEmail, name: process.env.DEFAULT_ADMIN_NAME || siteConfig.name },
+                    subject: `Welcome to ${siteConfig.name}!`,
+                    react: UserWelcomeEmail,
+                    reactProps: { name: createdUser.name, email: createdUser.email, unsubscribeLink },
+                    addToContacts: true,
+                  });
+                  if (result.success) {
+                    console.log(`Welcome email sent to ${createdUser.email}`);
+                  } else {
+                    console.error('Failed to send welcome email:', result.error);
+                  }
+                }
               } catch (error) {
                 console.error('Failed to send welcome email:', error);
               }
@@ -130,7 +140,22 @@ function createAuthConfig(databaseInstance: ReturnType<typeof getDb>): BetterAut
       })] : []),
       magicLink({
         sendMagicLink: async ({ email, url }) => {
-          await sendEmail({ email, subject: `Sign in to ${siteConfig.name}`, react: MagicLinkEmail, reactProps: { url } })
+          const adminEmail = process.env.DEFAULT_ADMIN_EMAIL;
+          if (!adminEmail) {
+            throw new Error('DEFAULT_ADMIN_EMAIL is not configured');
+          }
+
+          const result = await sendEmail({
+            to: email,
+            from: { email: adminEmail, name: process.env.DEFAULT_ADMIN_NAME || siteConfig.name },
+            subject: `Sign in to ${siteConfig.name}`,
+            react: MagicLinkEmail,
+            reactProps: { url },
+          });
+
+          if (!result.success) {
+            throw result.error ?? new Error('Failed to send magic link email');
+          }
         },
         expiresIn: 60 * 5,
       }),
@@ -138,7 +163,22 @@ function createAuthConfig(databaseInstance: ReturnType<typeof getDb>): BetterAut
         otpLength: 6,
         expiresIn: 60 * 10,
         sendVerificationOTP: async ({ email, otp, type }) => {
-          await sendEmail({ email, subject: `Your ${siteConfig.name} verification code: ${otp}`, react: OTPCodeEmail, reactProps: { otp, type } })
+          const adminEmail = process.env.DEFAULT_ADMIN_EMAIL;
+          if (!adminEmail) {
+            throw new Error('DEFAULT_ADMIN_EMAIL is not configured');
+          }
+
+          const result = await sendEmail({
+            to: email,
+            from: { email: adminEmail, name: process.env.DEFAULT_ADMIN_NAME || siteConfig.name },
+            subject: `Your ${siteConfig.name} verification code: ${otp}`,
+            react: OTPCodeEmail,
+            reactProps: { otp, type },
+          });
+
+          if (!result.success) {
+            throw result.error ?? new Error('Failed to send OTP email');
+          }
         },
       }),
       lastLoginMethod(),

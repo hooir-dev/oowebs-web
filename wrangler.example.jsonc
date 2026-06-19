@@ -78,5 +78,10 @@
 	// 		"id": "<YOUR_HYPERDRIVE_ID>",
 	// 		"localConnectionString": "<YOUR_POOLER_CONNECTION_STRING>"
 	// 	}
-	// ]
+	// ],
+
+	// Cloudflare Email Sending binding (recommended over REST API from inside a Worker)
+	"send_email": [
+		{ "name": "EMAIL" }
+	]
 }

@@ -1,6 +1,5 @@
 'use server';
 
-import { sendEmail } from '@/actions/resend';
 import { siteConfig } from '@/config/site';
 import { CreditUpgradeFailedEmail } from '@/emails/credit-upgrade-failed';
 import { FraudRefundUserEmail } from '@/emails/fraud-refund-user';
@@ -14,6 +13,7 @@ import {
   user as userSchema,
 } from '@/lib/db/schema';
 import { getErrorMessage } from '@/lib/error-utils';
+import { sendEmail } from '@/lib/mail';
 import { isRecurringPaymentType } from '@/lib/payments/provider-utils';
 import { stripe } from '@/lib/stripe';
 import { getURL } from '@/lib/url';
@@ -378,9 +378,9 @@ export async function sendCreditUpgradeFailedEmail({
   planId: string,
   error: any,
 }) {
-  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminEmail = process.env.DEFAULT_ADMIN_EMAIL;
   if (!adminEmail) {
-    console.warn('ADMIN_EMAIL is not set, skipping credit upgrade failure email.');
+    console.warn('DEFAULT_ADMIN_EMAIL is not set, skipping credit upgrade failure email.');
     return;
   }
 
@@ -391,7 +391,8 @@ export async function sendCreditUpgradeFailedEmail({
     const subject = `🚨 CRITICAL: Credit Upgrade Failed for user ${userId}`;
 
     await sendEmail({
-      email: adminEmail,
+      to: adminEmail,
+      from: { email: adminEmail, name: process.env.DEFAULT_ADMIN_NAME || siteConfig.name },
       subject,
       react: CreditUpgradeFailedEmail({
         userId,
@@ -423,11 +424,7 @@ export async function sendInvoicePaymentFailedEmail({
 }): Promise<void> {
   const db = getDb();
 
-  if (!process.env.RESEND_API_KEY) {
-    console.error('Resend API Key is not configured. Skipping email send.');
-    return;
-  }
-  if (!process.env.ADMIN_EMAIL) {
+  if (!process.env.DEFAULT_ADMIN_EMAIL) {
     console.error('FROM_EMAIL environment variable is not set. Cannot send email.');
     return;
   }
@@ -509,11 +506,12 @@ export async function sendInvoicePaymentFailedEmail({
         const subject = `Action Required: Payment Failed on ${siteConfig.name}`;
 
         await sendEmail({
-          email: userEmail,
+          to: userEmail,
+          from: { email: process.env.DEFAULT_ADMIN_EMAIL!, name: process.env.DEFAULT_ADMIN_NAME || siteConfig.name },
           subject,
           react: InvoicePaymentFailedEmail,
-          reactProps: emailProps
-        })
+          reactProps: emailProps,
+        });
       } catch (emailError) {
         console.error(`Failed to send payment failed email for invoice ${invoiceId} to ${userEmail}:`, emailError);
       }
@@ -545,14 +543,9 @@ export async function sendFraudWarningAdminEmail({
   chargeDescription?: string;
   actionsTaken: string[];
 }): Promise<void> {
-  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminEmail = process.env.DEFAULT_ADMIN_EMAIL;
   if (!adminEmail) {
-    console.warn('ADMIN_EMAIL is not set, skipping fraud warning admin email.');
-    return;
-  }
-
-  if (!process.env.RESEND_API_KEY) {
-    console.error('Resend API Key is not configured. Skipping email send.');
+    console.warn('DEFAULT_ADMIN_EMAIL is not set, skipping fraud warning admin email.');
     return;
   }
 
@@ -573,7 +566,8 @@ export async function sendFraudWarningAdminEmail({
     };
 
     await sendEmail({
-      email: adminEmail,
+      to: adminEmail,
+      from: { email: adminEmail, name: process.env.DEFAULT_ADMIN_NAME || siteConfig.name },
       subject,
       react: FraudWarningAdminEmail,
       reactProps: emailProps,
@@ -596,11 +590,6 @@ export async function sendFraudRefundUserEmail({
   refundAmount: number;
 }): Promise<void> {
   const db = getDb();
-
-  if (!process.env.RESEND_API_KEY) {
-    console.error('Resend API Key is not configured. Skipping email send.');
-    return;
-  }
 
   if (!stripe) {
     console.error('Stripe is not initialized. Please check your environment variables.');
@@ -669,7 +658,8 @@ export async function sendFraudRefundUserEmail({
     const subject = `Important: Transaction Refunded - ${siteConfig.name}`;
 
     await sendEmail({
-      email: customerEmail,
+      to: customerEmail,
+      from: { email: process.env.DEFAULT_ADMIN_EMAIL!, name: process.env.DEFAULT_ADMIN_NAME || siteConfig.name },
       subject,
       react: FraudRefundUserEmail,
       reactProps: emailProps,
