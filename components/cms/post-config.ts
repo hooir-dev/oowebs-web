@@ -70,7 +70,8 @@ export const POST_CONFIGS: Record<PostType, PostConfig> = {
     enableTags: true,
     localDirectory: 'blogs',
     viewCount: {
-      enabled: false, // Set to true to enable view count tracking
+      // Default off. When true, view counting requires Redis to be configured.
+      enabled: false,
       mode: 'all',
       showInUI: true,
     },
@@ -88,7 +89,8 @@ export const POST_CONFIGS: Record<PostType, PostConfig> = {
     imagePath: GLOSSARY_IMAGE_PATH,
     enableTags: true,
     viewCount: {
-      enabled: false, // Set to true to enable view count tracking
+      // Default off. When true, view counting requires Redis to be configured.
+      enabled: false,
       mode: 'all',
       showInUI: true,
     },
