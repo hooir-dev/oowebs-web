@@ -1,6 +1,7 @@
 import { VIDEO_MODELS } from "@/config/ai-models";
 import { validateProviderKey } from "@/config/ai-providers";
 import { submitVideoGeneration } from "@/lib/ai/video";
+import { isAdminUserRole } from "@/lib/auth/permissions";
 import { apiResponse } from "@/lib/api-response";
 import { getSession } from "@/lib/auth/server";
 import { z } from "zod";
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
     if (!session?.user) {
       return apiResponse.unauthorized("Please sign in to use the AI demo.");
     }
-    if ((session.user as unknown as { role: string }).role !== "admin") {
+    if (!isAdminUserRole((session.user as { role?: string }).role)) {
       return apiResponse.forbidden("Admin privileges required.");
     }
 

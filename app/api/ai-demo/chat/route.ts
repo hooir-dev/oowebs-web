@@ -1,4 +1,5 @@
 import { streamChat } from "@/lib/ai/chat";
+import { isAdminUserRole } from "@/lib/auth/permissions";
 import { getSession } from "@/lib/auth/server";
 import { apiResponse } from "@/lib/api-response";
 import { z } from "zod";
@@ -74,7 +75,7 @@ export async function POST(req: Request) {
     if (!session?.user) {
       return apiResponse.unauthorized("Please sign in to use the AI demo.");
     }
-    if ((session.user as unknown as { role: string }).role !== "admin") {
+    if (!isAdminUserRole((session.user as { role?: string }).role)) {
       return apiResponse.forbidden("Admin privileges required.");
     }
 

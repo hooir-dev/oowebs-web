@@ -1,5 +1,6 @@
 import { apiResponse } from "@/lib/api-response";
-import { getSession, isAdmin } from "@/lib/auth/server";
+import { isAdminUserRole } from "@/lib/auth/permissions";
+import { getSession } from "@/lib/auth/server";
 import { getErrorMessage } from "@/lib/error-utils";
 import { getPayPalPlan, isPayPalEnabled } from "@/lib/paypal";
 
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
   }
 
   // 2. Make sure the user is an admin
-  if (!(await isAdmin())) {
+  if (!isAdminUserRole((user as { role?: string }).role)) {
     return apiResponse.forbidden("Admin access required.");
   }
 

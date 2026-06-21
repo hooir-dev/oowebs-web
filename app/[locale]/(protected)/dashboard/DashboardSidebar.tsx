@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Link as I18nLink, usePathname } from "@/i18n/routing";
 import { authClient } from "@/lib/auth/auth-client";
+import { isAdminUserRole } from "@/lib/auth/permissions";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 
@@ -91,7 +92,7 @@ export function DashboardSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {user?.role === "admin" && (
+        {isAdminUserRole(user?.role) && (
           <>
             <SidebarSeparator />
             <SidebarGroup>

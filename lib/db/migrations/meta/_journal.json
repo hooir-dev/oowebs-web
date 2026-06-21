@@ -162,6 +162,20 @@
       "when": 1780234083195,
       "tag": "0022_furry_martin_li",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1782034854078,
+      "tag": "0023_wealthy_slyde",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1782034888931,
+      "tag": "0024_woozy_baron_zemo",
+      "breakpoints": true
     }
   ]
 }

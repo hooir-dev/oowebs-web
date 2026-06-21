@@ -1,5 +1,6 @@
 import { generateImageUnified } from "@/lib/ai/image";
 import { IMAGE_MODELS } from "@/config/ai-models";
+import { isAdminUserRole } from "@/lib/auth/permissions";
 import { getSession } from "@/lib/auth/server";
 import { apiResponse } from "@/lib/api-response";
 import { z } from "zod";
@@ -74,7 +75,7 @@ export async function POST(req: Request) {
     if (!session?.user) {
       return apiResponse.unauthorized("Please sign in to use the AI demo.");
     }
-    if ((session.user as unknown as { role: string }).role !== "admin") {
+    if (!isAdminUserRole((session.user as { role?: string }).role)) {
       return apiResponse.forbidden("Admin privileges required.");
     }
 

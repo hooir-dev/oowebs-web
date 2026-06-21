@@ -2,13 +2,12 @@
 
 import type { ActionResult } from '@/lib/action-response';
 import { actionResponse } from '@/lib/action-response';
-import { isAdmin } from '@/lib/auth/server';
+import { getSession, isAdmin } from '@/lib/auth/server';
+import { isAdminUserRole, isSuperAdminUserRole } from '@/lib/auth/permissions';
 import { getDb } from '@/lib/db';
-import { session as sessionSchema, user as userSchema, userSource as userSourceSchema } from '@/lib/db/schema';
+import { session as sessionSchema, user as userSchema, UserType, userSource as userSourceSchema } from '@/lib/db/schema';
 import { getErrorMessage } from '@/lib/error-utils';
 import { count, desc, eq, ilike, or } from 'drizzle-orm';
-
-type UserType = typeof userSchema.$inferSelect;
 
 // Extended user type with fields from userSource
 export type UserWithSource = UserType & {
@@ -76,7 +75,6 @@ export async function getUsers({
         image: userSchema.image,
         role: userSchema.role,
         isAnonymous: userSchema.isAnonymous,
-        referral: userSchema.referral,
         stripeCustomerId: userSchema.stripeCustomerId,
         banned: userSchema.banned,
         banReason: userSchema.banReason,
@@ -152,7 +150,7 @@ export async function banUser({
       return actionResponse.notFound('User not found.');
     }
 
-    if (target[0].role === 'admin') {
+    if (isAdminUserRole(target[0].role)) {
       return actionResponse.forbidden('Cannot ban admin users.');
     }
 
@@ -196,6 +194,59 @@ export async function unbanUser({
       .update(userSchema)
       .set({ banned: false, banReason: null, banExpires: null })
       .where(eq(userSchema.id, userId));
+
+    return actionResponse.success();
+  } catch (error: any) {
+    return actionResponse.error(getErrorMessage(error));
+  }
+}
+
+export async function updateUserRole({
+  userId,
+  role,
+}: {
+  userId: string;
+  role: 'user' | 'admin';
+}): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session?.user) {
+    return actionResponse.forbidden('Authentication required.');
+  }
+
+  if (!isSuperAdminUserRole((session.user as { role?: string }).role)) {
+    return actionResponse.forbidden('Super admin privileges required.');
+  }
+
+  if (userId === session.user.id) {
+    return actionResponse.forbidden('Cannot modify your own role.');
+  }
+
+  const db = getDb();
+
+  try {
+    const target = await db
+      .select({ id: userSchema.id, role: userSchema.role })
+      .from(userSchema)
+      .where(eq(userSchema.id, userId))
+      .limit(1);
+
+    if (target.length === 0) {
+      return actionResponse.notFound('User not found.');
+    }
+
+    if (isSuperAdminUserRole(target[0].role)) {
+      return actionResponse.forbidden('Cannot modify superadmin users.');
+    }
+
+    await db
+      .update(userSchema)
+      .set({ role })
+      .where(eq(userSchema.id, userId));
+
+    // Demoting from admin -> revoke all sessions for immediate effect
+    if (role === 'user') {
+      await db.delete(sessionSchema).where(eq(sessionSchema.userId, userId));
+    }
 
     return actionResponse.success();
   } catch (error: any) {

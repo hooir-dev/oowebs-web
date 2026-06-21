@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth/server";
+import { isAdminUserRole } from "@/lib/auth/permissions";
 import { redirect } from "next/navigation";
 
 export async function AuthGuard({
@@ -16,7 +17,8 @@ export async function AuthGuard({
   }
 
   // dashboard/(admin)/*
-  if (role && role === "admin" && (session.user as unknown as { role: string }).role !== role) {
+  const userRole = (session.user as { role?: string }).role;
+  if (role === "admin" && !isAdminUserRole(userRole)) {
     redirect("/dashboard");
   }
 

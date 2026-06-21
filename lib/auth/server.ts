@@ -1,9 +1,7 @@
 import 'server-only';
 
 import { getAuth } from "@/lib/auth";
-import { getDb } from '@/lib/db';
-import { user as userSchema } from '@/lib/db/schema';
-import { eq } from 'drizzle-orm';
+import { isAdminUserRole, isSuperAdminUserRole } from "@/lib/auth/permissions";
 import { headers } from "next/headers";
 import { redirect } from 'next/navigation';
 
@@ -20,14 +18,15 @@ export const isAdmin = async (): Promise<boolean> => {
     redirect('/login');
   }
 
-  const db = getDb();
+  return isAdminUserRole((user as { role?: string }).role);
+}
 
-  const userDataResults = await db
-    .select({ role: userSchema.role })
-    .from(userSchema)
-    .where(eq(userSchema.id, user.id))
-    .limit(1);
+export const isSuperAdmin = async (): Promise<boolean> => {
+  const session = await getSession()
+  const user = session?.user;
+  if (!user) {
+    redirect('/login');
+  }
 
-  const userData = userDataResults[0];
-  return !!userData && userData.role === 'admin';
+  return isSuperAdminUserRole((user as { role?: string }).role);
 }

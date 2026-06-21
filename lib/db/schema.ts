@@ -14,7 +14,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-export const userRoleEnum = pgEnum('user_role', ['user', 'admin'])
+export const userRoleEnum = pgEnum('user_role', ['user', 'admin', 'superadmin'])
 
 export const user = pgTable('user', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -24,7 +24,6 @@ export const user = pgTable('user', {
   image: text("image"), // better-auth
   role: userRoleEnum('role').default('user').notNull(),
   isAnonymous: boolean('is_anonymous').default(false).notNull(),
-  referral: text('referral'),
   stripeCustomerId: text("stripe_customer_id").unique(),
   paypalPayerId: text("paypal_payer_id").unique(), // PayPal Payer ID
   banned: boolean('banned'),
@@ -38,6 +37,8 @@ export const user = pgTable('user', {
     .notNull()
     .$onUpdate(() => new Date()),
 })
+
+export type UserType = typeof user.$inferSelect;
 
 export const session = pgTable("session", {
   id: uuid('id').primaryKey().defaultRandom(),

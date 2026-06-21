@@ -1,6 +1,11 @@
 "use client";
 
-import { banUser, unbanUser, UserWithSource } from "@/actions/users/admin";
+import {
+  banUser,
+  unbanUser,
+  updateUserRole,
+  UserWithSource,
+} from "@/actions/users/admin";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +31,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { authClient } from "@/lib/auth/auth-client";
+import { isAdminUserRole, isSuperAdminUserRole } from "@/lib/auth/permissions";
 import { ColumnDef } from "@tanstack/react-table";
 import dayjs from "dayjs";
 import { MoreHorizontal } from "lucide-react";
@@ -166,9 +173,83 @@ const UnbanUserDialog = ({
   );
 };
 
+const RoleDialog = ({
+  open,
+  onOpenChange,
+  user,
+  newRole,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  user: UserType;
+  newRole: "admin" | "user";
+}) => {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  const isPromoting = newRole === "admin";
+  const title = isPromoting ? "Set as admin" : "Remove admin";
+  const description = isPromoting
+    ? `Are you sure you want to set ${user.email || user.id} as admin?`
+    : `Are you sure you want to remove admin privileges from ${user.email || user.id}?`;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            disabled={isPending}
+            onClick={() => {
+              startTransition(async () => {
+                const res = await updateUserRole({
+                  userId: user.id,
+                  role: newRole,
+                });
+                if (res.success) {
+                  toast.success(
+                    isPromoting
+                      ? "User promoted to admin"
+                      : "Admin privileges removed"
+                  );
+                  onOpenChange(false);
+                  router.refresh();
+                } else {
+                  toast.error("Failed to update role", {
+                    description: res.error,
+                  });
+                }
+              });
+            }}
+          >
+            Confirm
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 const ActionsCell = ({ user }: { user: UserType }) => {
   const [openBan, setOpenBan] = useState(false);
   const [openUnban, setOpenUnban] = useState(false);
+  const [openSetAdmin, setOpenSetAdmin] = useState(false);
+  const [openRemoveAdmin, setOpenRemoveAdmin] = useState(false);
+
+  const { data: session } = authClient.useSession();
+  const isCurrentUserSuperAdmin = isSuperAdminUserRole(
+    (session?.user as { role?: string } | undefined)?.role
+  );
 
   return (
     <>
@@ -189,6 +270,19 @@ const ActionsCell = ({ user }: { user: UserType }) => {
           >
             Copy user ID
           </DropdownMenuItem>
+          {isCurrentUserSuperAdmin && !isSuperAdminUserRole(user.role) && (
+            <>
+              {isAdminUserRole(user.role) ? (
+                <DropdownMenuItem onClick={() => setOpenRemoveAdmin(true)}>
+                  Remove admin
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem onClick={() => setOpenSetAdmin(true)}>
+                  Set as admin
+                </DropdownMenuItem>
+              )}
+            </>
+          )}
           {user.banned ? (
             <DropdownMenuItem onClick={() => setOpenUnban(true)}>
               Unban user
@@ -196,7 +290,7 @@ const ActionsCell = ({ user }: { user: UserType }) => {
           ) : (
             <DropdownMenuItem
               onClick={() => {
-                if (user.role === "admin") {
+                if (isAdminUserRole(user.role)) {
                   toast.error("Cannot ban admin users");
                   return;
                 }
@@ -214,6 +308,18 @@ const ActionsCell = ({ user }: { user: UserType }) => {
         open={openUnban}
         onOpenChange={setOpenUnban}
         user={user}
+      />
+      <RoleDialog
+        open={openSetAdmin}
+        onOpenChange={setOpenSetAdmin}
+        user={user}
+        newRole="admin"
+      />
+      <RoleDialog
+        open={openRemoveAdmin}
+        onOpenChange={setOpenRemoveAdmin}
+        user={user}
+        newRole="user"
       />
     </>
   );
@@ -235,7 +341,7 @@ export const columns: ColumnDef<UserType>[] = [
           <div className="flex flex-col">
             <div className="flex items-center gap-1.5">
               <span className="font-medium">{name || ""}</span>
-              {role === "admin" && (
+              {isAdminUserRole(role) && (
                 <span className="text-xs capitalize text-primary font-medium">
                   ({role})
                 </span>

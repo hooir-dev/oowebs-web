@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Link as I18nLink, useRouter } from "@/i18n/routing";
 import { authClient } from "@/lib/auth/auth-client";
+import { isAdminUserRole } from "@/lib/auth/permissions";
 import { user as userSchema } from "@/lib/db/schema";
 import { ExternalLink, LogOutIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -91,7 +92,7 @@ export function UserInfo({ renderContainer, user }: UserInfoProps) {
         </DropdownMenuItem>
       ))}
 
-      {user.role === "admin" && (
+      {isAdminUserRole(user.role) && (
         <>
           <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground">
             Admin Menu
