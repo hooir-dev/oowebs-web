@@ -1,43 +1,39 @@
-import { getCreditLogs } from "@/actions/usage/logs";
-import { Loader2 } from "lucide-react";
+import { constructMetadata } from "@/lib/metadata";
+import { Metadata } from "next";
+import { Locale } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import { Suspense } from "react";
 import { CreditHistoryDataTable } from "./CreditHistoryDataTable";
 
-const PAGE_SIZE = 20;
+type Params = Promise<{ locale: string }>;
 
-export default async function CreditHistoryPage() {
-  const t = await getTranslations("CreditHistory");
-  const initialResult = await getCreditLogs({
-    pageIndex: 0,
-    pageSize: PAGE_SIZE,
+type MetadataProps = {
+  params: Params;
+};
+
+export async function generateMetadata({
+  params,
+}: MetadataProps): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({
+    locale,
+    namespace: "CreditHistory",
   });
 
+  return constructMetadata({
+    page: "CreditHistory",
+    title: t("title"),
+    description: t("description"),
+    locale: locale as Locale,
+    path: `/dashboard/credit-history`,
+  });
+}
+
+const PAGE_SIZE = 100;
+
+export default function CreditHistoryPage() {
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-muted-foreground">{t("description")}</p>
-      </div>
-      {initialResult.success && initialResult.data ? (
-        <Suspense
-          fallback={
-            <div className="flex items-center justify-center rounded-md border">
-              <Loader2 className="w-8 h-8 animate-spin" />
-            </div>
-          }
-        >
-          <CreditHistoryDataTable
-            initialData={initialResult.data.logs}
-            initialTotalCount={initialResult.data.count}
-            pageSize={PAGE_SIZE}
-          />
-        </Suspense>
-      ) : (
-        <p className="text-destructive">
-          {initialResult.error || t("load_error")}
-        </p>
-      )}
+      <CreditHistoryDataTable pageSize={PAGE_SIZE} />
     </div>
   );
 }

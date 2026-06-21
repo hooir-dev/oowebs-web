@@ -52,6 +52,8 @@ export const getColumns = (
   {
     accessorKey: "createdAt",
     header: "Created At",
+    size: 180,
+    minSize: 160,
     cell: ({ row }) => (
       <div>
         {dayjs(row.getValue("createdAt")).format("YYYY-MM-DD HH:mm:ss")}
@@ -61,11 +63,15 @@ export const getColumns = (
   {
     accessorKey: "type",
     header: "Type",
+    size: 160,
+    minSize: 120,
     cell: ({ row }) => formatLogType(row.getValue("type"), t),
   },
   {
     accessorKey: "notes",
     header: "Details",
+    size: 260,
+    minSize: 180,
     cell: ({ row }) => (
       <TooltipProvider>
         <Tooltip>
@@ -82,6 +88,8 @@ export const getColumns = (
   {
     accessorKey: "amount",
     header: "Amount",
+    size: 120,
+    minSize: 100,
     cell: ({ row }) => {
       const amount = parseFloat(row.getValue("amount"));
       const formatted = amount > 0 ? `+${amount}` : amount.toString();
@@ -99,6 +107,8 @@ export const getColumns = (
   {
     accessorKey: "oneTimeCreditsSnapshot",
     header: "One-Time Balance After",
+    size: 180,
+    minSize: 160,
     cell: ({ row }) => (
       <div className="text-muted-foreground">
         {row.getValue("oneTimeCreditsSnapshot")}
@@ -108,6 +118,8 @@ export const getColumns = (
   {
     accessorKey: "subscriptionCreditsSnapshot",
     header: "Subscription Balance After",
+    size: 200,
+    minSize: 180,
     cell: ({ row }) => (
       <div className="text-muted-foreground">
         {row.getValue("subscriptionCreditsSnapshot")}

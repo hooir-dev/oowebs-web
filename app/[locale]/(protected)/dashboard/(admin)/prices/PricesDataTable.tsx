@@ -1,5 +1,15 @@
 "use client";
 
+import { getAdminPricingPlans } from "@/actions/prices/admin";
+import { GroupManagementDialog } from "@/app/[locale]/(protected)/dashboard/(admin)/prices/GroupManagementDialog";
+import { columns } from "@/app/[locale]/(protected)/dashboard/(admin)/prices/Columns";
+import {
+  DataTableContainer,
+  DataTableEmptyState,
+} from "@/components/shared/data-table-container";
+import { DataTableToolbar } from "@/components/shared/data-table-toolbar";
+import { PinnedTableCell, PinnedTableHead } from "@/components/shared/pinned-column";
+import { TablePagination } from "@/components/shared/table-elements";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,8 +22,6 @@ import {
 import {
   Table,
   TableBody,
-  TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -21,183 +29,168 @@ import { Link as I18nLink } from "@/i18n/routing";
 import { pricingPlans as pricingPlansSchema } from "@/lib/db/schema";
 import {
   ColumnDef,
-  ColumnFiltersState,
   ColumnPinningState,
-  SortingState,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
+  SortingState,
   useReactTable,
 } from "@tanstack/react-table";
+import { useQuery } from "@tanstack/react-query";
 import { PlusCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { columns } from "./Columns";
-import { GroupManagementDialog } from "./GroupManagementDialog";
+import { toast } from "sonner";
 
 type PricingPlan = typeof pricingPlansSchema.$inferSelect;
 
 const PAGE_SIZE = 20;
 
-interface DataTableProps<TData extends PricingPlan, TValue> {
-  data: TData[];
-}
-
-export function PricesDataTable<TData extends PricingPlan, TValue>({
-  data,
-}: DataTableProps<TData, TValue>) {
+export function PricesDataTable() {
   const t = useTranslations("Prices.PricesDataTable");
 
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [rowSelection, setRowSelection] = useState({});
-  const [columnPinning, setColumnPinning] = useState<ColumnPinningState>({
+  const {
+    data: plans = [],
+    isLoading,
+    isFetching,
+    refetch,
+  } = useQuery({
+    queryKey: ["admin-pricing-plans"],
+    queryFn: async () => {
+      const result = await getAdminPricingPlans();
+      if (!result.success) {
+        toast.error("Failed to fetch pricing plans", {
+          description: result.error,
+        });
+        throw new Error(result.error || "Failed to fetch pricing plans");
+      }
+      return (result.data as PricingPlan[]) || [];
+    },
+  });
+
+  const [sorting, setSorting] = useState<SortingState>([
+    { id: "environment", desc: false },
+    { id: "displayOrder", desc: false },
+  ]);
+  const [columnPinning] = useState<ColumnPinningState>({
     left: ["environment", "cardTitle"],
     right: ["actions"],
   });
 
   const table = useReactTable({
-    data,
-    columns: columns as ColumnDef<TData, TValue>[],
+    data: plans,
+    columns: columns as ColumnDef<PricingPlan, unknown>[],
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
     onSortingChange: setSorting,
     getSortedRowModel: getSortedRowModel(),
-    onColumnFiltersChange: setColumnFilters,
-    getFilteredRowModel: getFilteredRowModel(),
-    onRowSelectionChange: setRowSelection,
-    onColumnPinningChange: setColumnPinning,
+    onColumnPinningChange: () => {},
     state: {
       sorting,
-      columnFilters,
-      rowSelection,
       columnPinning,
     },
     initialState: {
       pagination: {
         pageSize: PAGE_SIZE,
       },
-      sorting: [
-        { id: "environment", desc: false },
-        { id: "displayOrder", desc: false },
-      ],
     },
   });
 
   return (
-    <div className="w-full">
-      <div className="flex flex-col sm:flex-row items-start sm:justify-between sm:items-center gap-4 py-4">
-        <div className="flex flex-col sm:flex-row items-start gap-4">
-          <Input
-            placeholder="Filter by title..."
-            value={
-              (table.getColumn("cardTitle")?.getFilterValue() as string) ?? ""
-            }
-            onChange={(event) =>
-              table.getColumn("cardTitle")?.setFilterValue(event.target.value)
-            }
-            className="max-w-sm"
-          />
-          <Select
-            value={
-              (table.getColumn("environment")?.getFilterValue() as string) ??
-              "all"
-            }
-            onValueChange={(value) => {
-              const filterValue = value === "all" ? null : value;
-              table.getColumn("environment")?.setFilterValue(filterValue);
-            }}
-          >
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Filter Environment" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Environments</SelectItem>
-              <SelectItem value="test">Test</SelectItem>
-              <SelectItem value="live">Live</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select
-            value={
-              (table.getColumn("provider")?.getFilterValue() as string) ?? "all"
-            }
-            onValueChange={(value) => {
-              const filterValue = value === "all" ? null : value;
-              table.getColumn("provider")?.setFilterValue(filterValue);
-            }}
-          >
-            <SelectTrigger className="w-[140px]">
-              <SelectValue placeholder="Filter Provider" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Providers</SelectItem>
-              <SelectItem value="stripe">Stripe</SelectItem>
-              <SelectItem value="creem">Creem</SelectItem>
-              <SelectItem value="none">None</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+    <div className="w-full space-y-4">
+      <DataTableToolbar
+        onRefresh={refetch}
+        isRefreshing={isFetching}
+        actions={
+          <div className="flex items-center gap-2">
+            <GroupManagementDialog plans={plans} />
+            <Button asChild size="sm">
+              <I18nLink
+                href="/dashboard/prices/new"
+                title="Create New Plan"
+                prefetch={false}
+              >
+                <PlusCircle className="mr-2 h-4 w-4" /> Create New Plan
+              </I18nLink>
+            </Button>
+          </div>
+        }
+      >
+        <Input
+          placeholder="Filter by title..."
+          value={
+            (table.getColumn("cardTitle")?.getFilterValue() as string) ?? ""
+          }
+          onChange={(event) =>
+            table.getColumn("cardTitle")?.setFilterValue(event.target.value)
+          }
+          className="h-8 max-w-sm"
+        />
+        <Select
+          value={
+            (table.getColumn("environment")?.getFilterValue() as string) ??
+            "all"
+          }
+          onValueChange={(value) => {
+            const filterValue = value === "all" ? null : value;
+            table.getColumn("environment")?.setFilterValue(filterValue);
+          }}
+        >
+          <SelectTrigger className="h-8 w-[180px] text-xs">
+            <SelectValue placeholder="Filter Environment" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Environments</SelectItem>
+            <SelectItem value="test">Test</SelectItem>
+            <SelectItem value="live">Live</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select
+          value={
+            (table.getColumn("provider")?.getFilterValue() as string) ??
+            "all"
+          }
+          onValueChange={(value) => {
+            const filterValue = value === "all" ? null : value;
+            table.getColumn("provider")?.setFilterValue(filterValue);
+          }}
+        >
+          <SelectTrigger className="h-8 w-[140px] text-xs">
+            <SelectValue placeholder="Filter Provider" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Providers</SelectItem>
+            <SelectItem value="stripe">Stripe</SelectItem>
+            <SelectItem value="creem">Creem</SelectItem>
+            <SelectItem value="none">None</SelectItem>
+          </SelectContent>
+        </Select>
+      </DataTableToolbar>
 
-        <div className="flex items-center gap-2">
-          <GroupManagementDialog plans={data} />
-          <Button asChild>
-            <I18nLink
-              href="/dashboard/prices/new"
-              title="Create New Plan"
-              prefetch={false}
-            >
-              <PlusCircle className="mr-2 h-4 w-4" /> Create New Plan
-            </I18nLink>
-          </Button>
-        </div>
-      </div>
-      <div className="relative min-h-[200px] max-h-[calc(100vh-200px)] overflow-auto rounded-md border">
+      <DataTableContainer
+        isInitialLoading={isLoading && plans.length === 0}
+        isFetching={isFetching}
+        hasData={plans.length > 0}
+        columnCount={columns.length}
+        maxHeight="calc(100vh - 280px)"
+      >
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  return (
-                    <TableHead
-                      key={header.id}
-                      style={{
-                        width: header.getSize(),
-                        minWidth: header.column.columnDef.minSize,
-                        maxWidth: header.column.columnDef.maxSize,
-                        position: header.column.getIsPinned()
-                          ? "sticky"
-                          : "relative",
-                        left:
-                          header.column.getIsPinned() === "left"
-                            ? `${header.column.getStart("left")}px`
-                            : undefined,
-                        right:
-                          header.column.getIsPinned() === "right"
-                            ? `${header.column.getAfter("right")}px`
-                            : undefined,
-                        zIndex: header.column.getIsPinned() ? 20 : 1,
-                        backgroundColor: "var(--background)",
-                        boxShadow:
-                          header.column.getIsPinned() === "left" &&
-                          header.column.getIsLastColumn("left")
-                            ? "2px 0 4px -2px rgba(0, 0, 0, 0.1)"
-                            : header.column.getIsPinned() === "right" &&
-                                header.column.getIsFirstColumn("right")
-                              ? "-2px 0 4px -2px rgba(0, 0, 0, 0.1)"
-                              : undefined,
-                      }}
-                    >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
-                    </TableHead>
-                  );
-                })}
+                {headerGroup.headers.map((header) => (
+                  <PinnedTableHead key={header.id} header={header}>
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
+                  </PinnedTableHead>
+                ))}
               </TableRow>
             ))}
           </TableHeader>
@@ -209,85 +202,33 @@ export function PricesDataTable<TData extends PricingPlan, TValue>({
                   data-state={row.getIsSelected() && "selected"}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      style={{
-                        width: cell.column.getSize(),
-                        minWidth: cell.column.columnDef.minSize,
-                        maxWidth: cell.column.columnDef.maxSize,
-                        position: cell.column.getIsPinned()
-                          ? "sticky"
-                          : "relative",
-                        left:
-                          cell.column.getIsPinned() === "left"
-                            ? `${cell.column.getStart("left")}px`
-                            : undefined,
-                        right:
-                          cell.column.getIsPinned() === "right"
-                            ? `${cell.column.getAfter("right")}px`
-                            : undefined,
-                        zIndex: cell.column.getIsPinned() ? 20 : 1,
-                        backgroundColor: "var(--background)",
-                        boxShadow:
-                          cell.column.getIsPinned() === "left" &&
-                          cell.column.getIsLastColumn("left")
-                            ? "2px 0 4px -2px rgba(0, 0, 0, 0.1)"
-                            : cell.column.getIsPinned() === "right" &&
-                                cell.column.getIsFirstColumn("right")
-                              ? "-2px 0 4px -2px rgba(0, 0, 0, 0.1)"
-                              : undefined,
-                      }}
-                    >
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
-                    </TableCell>
+                    <PinnedTableCell key={cell.id} cell={cell} />
                   ))}
                 </TableRow>
               ))
             ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  {t("noPlansFound")}
-                </TableCell>
-              </TableRow>
+              <DataTableEmptyState
+                colSpan={columns.length}
+                message={t("noPlansFound")}
+              />
             )}
           </TableBody>
         </Table>
-      </div>
-      <div className="flex items-center justify-between space-x-2 py-4">
-        <div className="flex-1 text-sm text-muted-foreground">
-          {table.getFilteredRowModel().rows.length} plan(s) found.
-          {table.getFilteredSelectedRowModel().rows.length > 0 &&
-            ` (${table.getFilteredSelectedRowModel().rows.length} selected)`}
-        </div>
-        <div className="flex items-center space-x-2">
-          <span className="text-sm text-muted-foreground">
-            Page {table.getState().pagination.pageIndex + 1} of{" "}
-            {table.getPageCount()}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+      </DataTableContainer>
+
+      <TablePagination
+        pageIndex={table.getState().pagination.pageIndex}
+        pageCount={table.getPageCount()}
+        totalItems={table.getFilteredRowModel().rows.length}
+        isLoading={isLoading}
+        onPrevious={() => table.previousPage()}
+        onNext={() => table.nextPage()}
+        pageSize={table.getState().pagination.pageSize}
+        onPageSizeChange={(size) => table.setPageSize(size)}
+        onPageChange={(index) => table.setPageIndex(index)}
+        showFirstLast={table.getPageCount() > 5}
+        infoMode="range"
+      />
     </div>
   );
 }

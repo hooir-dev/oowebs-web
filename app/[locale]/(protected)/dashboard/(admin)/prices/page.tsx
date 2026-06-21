@@ -1,13 +1,9 @@
-import { getAdminPricingPlans } from "@/actions/prices/admin";
 import { Locale } from "@/i18n/routing";
-import { pricingPlans as pricingPlansSchema } from "@/lib/db/schema";
 import { constructMetadata } from "@/lib/metadata";
 import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { EnvironmentAlert } from "./EnvironmentAlert";
 import { PricesDataTable } from "./PricesDataTable";
-
-type PricingPlan = typeof pricingPlansSchema.$inferSelect;
 
 type Params = Promise<{ locale: string }>;
 
@@ -25,7 +21,6 @@ export async function generateMetadata({
   });
 
   return constructMetadata({
-    page: "Prices",
     title: t("title"),
     description: t("description"),
     locale: locale as Locale,
@@ -33,20 +28,11 @@ export async function generateMetadata({
   });
 }
 
-export default async function AdminPricesPage() {
-  const result = await getAdminPricingPlans();
-
-  let plans: PricingPlan[] = [];
-  if (result.success) {
-    plans = result.data || [];
-  } else {
-    console.error("Failed to fetch admin pricing plans:", result.error);
-  }
-
+export default function AdminPricesPage() {
   return (
     <div className="space-y-6">
       <EnvironmentAlert />
-      <PricesDataTable data={plans} />
+      <PricesDataTable />
     </div>
   );
 }

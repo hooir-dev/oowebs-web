@@ -1,17 +1,21 @@
 "use client";
 
-import { deleteR2File, listR2Files, R2File } from "@/actions/r2-resources";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { deleteR2File, listR2Files } from "@/actions/r2-resources";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  DataTableContainer,
+  DataTableEmptyState,
+  getTableLoadingState,
+} from "@/components/shared/data-table-container";
+import { DataTableToolbar } from "@/components/shared/data-table-toolbar";
+import {
+  PinnedTableCell,
+  PinnedTableHead,
+} from "@/components/shared/pinned-column";
+import { TablePagination } from "@/components/shared/table-elements";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import { ADMIN_UPLOAD_IMAGE_PATH } from "@/config/common";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   flexRender,
   getCoreRowModel,
@@ -19,7 +23,6 @@ import {
   SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { AlertCircle, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDebounce } from "use-debounce";
@@ -27,113 +30,72 @@ import { getColumns } from "./Columns";
 import { UploadImageDialog } from "./UploadImageDialog";
 
 interface ImagesDataTableProps {
-  initialData: R2File[];
-  initialHasMore: boolean;
-  initialTokenMap: Record<number, string | null>;
   categoryPrefix: string;
   r2PublicUrl?: string;
   pageSize: number;
 }
 
 export function ImagesDataTable({
-  initialData,
-  initialHasMore,
-  initialTokenMap = {},
   categoryPrefix,
   r2PublicUrl,
   pageSize,
 }: ImagesDataTableProps) {
+  const queryClient = useQueryClient();
   const [filter, setFilter] = useState("");
   const [debouncedFilter] = useDebounce(filter, 500);
-
-  const [files, setFiles] = useState<R2File[]>(initialData);
-  const pageTokensRef = useRef<Record<number, string | null>>(initialTokenMap);
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [hasMore, setHasMore] = useState(initialHasMore);
   const [sorting, setSorting] = useState<SortingState>([]);
+  const pageTokensRef = useRef<Record<number, string | null>>({});
 
-  const handleFetchError = (errMessage: string) => {
-    setError(errMessage);
-    toast.error("Failed to fetch files", { description: errMessage });
-    setFiles([]);
-    setHasMore(false);
-    setIsLoading(false);
-  };
+  const [columnPinning] = useState({
+    right: ["actions"],
+  });
 
-  const fetchFiles = useCallback(
-    async (pageIndex: number) => {
+  const {
+    data: files = [],
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["r2-files", categoryPrefix, debouncedFilter, currentPageIndex],
+    queryFn: async () => {
       const tokenForThisPage =
-        pageIndex === 0 ? undefined : pageTokensRef.current[pageIndex - 1];
+        currentPageIndex === 0
+          ? undefined
+          : pageTokensRef.current[currentPageIndex - 1];
 
-      if (pageIndex > 0 && tokenForThisPage === undefined) {
-        console.warn(`Token missing for page ${pageIndex}. Fetch aborted.`);
-        setHasMore(false);
-        return null;
+      if (currentPageIndex > 0 && tokenForThisPage === undefined) {
+        console.warn(`Token missing for page ${currentPageIndex}.`);
+        return [];
       }
 
-      try {
-        const result = await listR2Files({
-          categoryPrefix: categoryPrefix,
-          filterPrefix: debouncedFilter,
-          continuationToken: tokenForThisPage ?? undefined,
-          pageSize: pageSize,
-        });
+      const result = await listR2Files({
+        categoryPrefix,
+        filterPrefix: debouncedFilter,
+        continuationToken: tokenForThisPage ?? undefined,
+        pageSize,
+      });
 
-        if (!result.success || !result.data) {
-          throw new Error(result.error);
-        }
-
-        const { files: fetchedFiles, nextContinuationToken } = result.data;
-        setFiles(fetchedFiles);
-
-        pageTokensRef.current = {
-          ...pageTokensRef.current,
-          [pageIndex]: nextContinuationToken ?? null,
-        };
-
-        setHasMore(nextContinuationToken !== undefined);
-        return result.data;
-      } catch (err: any) {
-        handleFetchError(
-          err.message || "An unknown error occurred during fetch"
-        );
-        return null;
+      if (!result.success || !result.data) {
+        throw new Error(result.error || "Failed to fetch files");
       }
+
+      pageTokensRef.current = {
+        ...pageTokensRef.current,
+        [currentPageIndex]: result.data.nextContinuationToken ?? null,
+      };
+
+      return result.data.files;
     },
-    [categoryPrefix, debouncedFilter, pageSize]
-  );
+  });
 
-  useEffect(() => {
-    if (isDeleting) {
-      return;
-    }
-
-    const performFetch = async () => {
-      setIsLoading(true);
-      setError(null);
-      await fetchFiles(currentPageIndex);
-      setIsLoading(false);
-    };
-
-    performFetch();
-  }, [
-    currentPageIndex,
-    categoryPrefix,
-    debouncedFilter,
-    isDeleting,
-    pageSize,
-    fetchFiles,
-  ]);
-
+  // Reset pagination when category or filter changes
   useEffect(() => {
     setCurrentPageIndex(0);
     pageTokensRef.current = {};
-    setHasMore(true);
-    setFiles([]);
-    setError(null);
   }, [categoryPrefix, debouncedFilter]);
 
   const handleDelete = useCallback(
@@ -143,21 +105,15 @@ export function ImagesDataTable({
 
       if (deleteOpResult.success) {
         toast.success(`Successfully deleted ${key}`);
-        setIsLoading(true);
-        setError(null);
-
-        await fetchFiles(currentPageIndex);
-
-        setIsLoading(false);
-        setIsDeleting(false);
+        await refetch();
       } else {
         toast.error(`Failed to delete ${key}`, {
           description: deleteOpResult.error,
         });
-        setIsDeleting(false);
       }
+      setIsDeleting(false);
     },
-    [currentPageIndex, fetchFiles]
+    [refetch]
   );
 
   const columns = useMemo(
@@ -165,13 +121,17 @@ export function ImagesDataTable({
     [r2PublicUrl, handleDelete]
   );
 
+  const token = pageTokensRef.current[currentPageIndex];
+  const hasMore = token !== null && token !== undefined;
+
   const table = useReactTable({
     data: files,
     columns,
-    pageCount: -1,
+    pageCount: currentPageIndex + (hasMore ? 2 : 1),
     state: {
-      pagination: { pageIndex: currentPageIndex, pageSize: pageSize },
+      pagination: { pageIndex: currentPageIndex, pageSize },
       sorting,
+      columnPinning,
     },
     onPaginationChange: (updater) => {
       const newPageIndex =
@@ -187,8 +147,25 @@ export function ImagesDataTable({
     getSortedRowModel: getSortedRowModel(),
     manualPagination: true,
     manualFiltering: true,
-    manualSorting: true,
+    enableColumnPinning: true,
     debugTable: process.env.NODE_ENV === "development",
+  });
+
+  const handleUploadSuccess = useCallback(() => {
+    setCurrentPageIndex(0);
+    pageTokensRef.current = {};
+    queryClient.invalidateQueries({
+      queryKey: ["r2-files", categoryPrefix],
+    });
+  }, [queryClient, categoryPrefix]);
+
+  const {
+    isInitialLoading,
+    isFetching: isTableFetching,
+    hasData,
+  } = getTableLoadingState({
+    isLoading: isLoading || isDeleting,
+    dataLength: files.length,
   });
 
   const canGoNext = hasMore;
@@ -206,123 +183,83 @@ export function ImagesDataTable({
     }
   };
 
-  const handleUploadSuccess = async () => {
-    setCurrentPageIndex(0);
-    pageTokensRef.current = {};
-    setHasMore(true);
-    setFiles([]);
-    setError(null);
-
-    setIsLoading(true);
-    await fetchFiles(0);
-    setIsLoading(false);
-  };
-
   return (
-    <div>
-      <div className="flex items-center justify-between py-4">
+    <div className="space-y-4 pt-4">
+      <DataTableToolbar
+        onRefresh={refetch}
+        isRefreshing={isFetching}
+        actions={
+          (categoryPrefix === "" ||
+            categoryPrefix === `${ADMIN_UPLOAD_IMAGE_PATH}/`) && (
+            <UploadImageDialog
+              onUploadSuccess={handleUploadSuccess}
+              uploadPath={ADMIN_UPLOAD_IMAGE_PATH}
+              categoryName="Admin Uploads"
+            />
+          )
+        }
+      >
         <Input
           placeholder="Filter by filename prefix..."
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="max-w-sm"
+          className="h-8 max-w-sm"
           disabled={isLoading || isDeleting}
         />
-        {(categoryPrefix === "" ||
-          categoryPrefix === `${ADMIN_UPLOAD_IMAGE_PATH}/`) && (
-          <UploadImageDialog
-            onUploadSuccess={handleUploadSuccess}
-            uploadPath={ADMIN_UPLOAD_IMAGE_PATH}
-            categoryName="Admin Uploads"
-          />
-        )}
-      </div>
+      </DataTableToolbar>
 
-      {error && (
-        <div className="text-red-600 bg-red-100 border border-red-400 rounded p-4 flex items-center space-x-2 mb-4">
-          <AlertCircle className="h-5 w-5" />
-          <span>Error: {error}</span>
-        </div>
+      {isError && error && (
+        <div className="text-sm text-destructive">{error.message}</div>
       )}
 
-      <div className="relative min-h-[200px] max-h-[calc(100vh-250px)] overflow-auto rounded-md border">
-        {(isLoading || isDeleting) && (
-          <div className="absolute inset-0 bg-background/50 backdrop-blur-xs flex items-center justify-center z-10">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            <span className="ml-2">
-              {isDeleting ? "Deleting..." : "Loading..."}
-            </span>
-          </div>
-        )}
+      <DataTableContainer
+        isInitialLoading={isInitialLoading}
+        isFetching={isTableFetching}
+        hasData={hasData}
+        columnCount={columns.length}
+        maxHeight="calc(100vh - 170px)"
+      >
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
+                  <PinnedTableHead key={header.id} header={header}>
                     {header.isPlaceholder
                       ? null
                       : flexRender(
                           header.column.columnDef.header,
                           header.getContext()
                         )}
-                  </TableHead>
+                  </PinnedTableHead>
                 ))}
               </TableRow>
             ))}
           </TableHeader>
           <TableBody>
-            {table.getRowModel().rows?.length
-              ? table.getRowModel().rows.map((row) => (
-                  <TableRow key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              : !isLoading &&
-                !isDeleting && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={columns.length}
-                      className="h-24 text-center"
-                    >
-                      No files found matching the criteria.
-                    </TableCell>
-                  </TableRow>
-                )}
+            {table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id}>
+                  {row.getVisibleCells().map((cell) => (
+                    <PinnedTableCell key={cell.id} cell={cell} />
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <DataTableEmptyState colSpan={columns.length} />
+            )}
           </TableBody>
         </Table>
-      </div>
+      </DataTableContainer>
 
-      <div className="flex items-center justify-between space-x-2 py-4">
-        <div className="text-sm text-muted-foreground">
-          Page {currentPageIndex + 1}
-        </div>
-        <div className="space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handlePreviousPage}
-            disabled={!canGoPrevious || isLoading || isDeleting}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleNextPage}
-            disabled={!canGoNext || isLoading || isDeleting}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+      <TablePagination
+        pageIndex={currentPageIndex}
+        pageCount={currentPageIndex + (hasMore ? 2 : 1)}
+        isLoading={isLoading || isDeleting}
+        onPrevious={handlePreviousPage}
+        onNext={handleNextPage}
+        infoMode="page"
+      />
     </div>
   );
 }

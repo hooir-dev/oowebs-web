@@ -19,6 +19,7 @@ import {
 import { downloadFileAsAdmin } from "@/lib/cloudflare/r2-download";
 import { getFileType } from "@/lib/cloudflare/r2-utils";
 import { formatBytes } from "@/lib/utils";
+import { SortableHeader } from "@/components/shared/sortable-header";
 import { ColumnDef } from "@tanstack/react-table";
 import dayjs from "dayjs";
 import {
@@ -100,21 +101,34 @@ interface CopyUrlCellProps {
 const CopyUrlCell: React.FC<CopyUrlCellProps> = ({ fileKey, r2PublicUrl }) => {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
+    if (!r2PublicUrl) {
+      toast.error("R2 public URL is not configured");
+      return;
+    }
     const fullUrl = `${r2PublicUrl}/${fileKey}`;
-    navigator.clipboard.writeText(fullUrl);
-    setCopied(true);
-    toast.success("Full URL copied to clipboard", {
-      description: fullUrl,
-    });
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setCopied(true);
+      toast.success("Full URL copied to clipboard", {
+        description: fullUrl,
+      });
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Failed to copy");
+    }
   };
 
   return (
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="outline" size="sm" onClick={handleCopy}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleCopy}
+            disabled={!r2PublicUrl}
+          >
             {copied ? (
               <>
                 <Check className="mr-1 h-3 w-3" />
@@ -129,7 +143,7 @@ const CopyUrlCell: React.FC<CopyUrlCellProps> = ({ fileKey, r2PublicUrl }) => {
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          {r2PublicUrl}/{fileKey}
+          {r2PublicUrl ? `${r2PublicUrl}/${fileKey}` : "R2 public URL not configured"}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -143,6 +157,8 @@ export const getColumns = (
   {
     accessorKey: "preview",
     header: "Preview",
+    size: 90,
+    minSize: 80,
     cell: ({ row }) => {
       const file = row.original;
       const fileType = getFileType(file.key);
@@ -187,7 +203,9 @@ export const getColumns = (
   },
   {
     accessorKey: "key",
-    header: "File URL",
+    header: ({ column }) => <SortableHeader column={column} title="File URL" />,
+    size: 320,
+    minSize: 240,
     cell: ({ row }) => {
       const key = row.getValue<string>("key");
       return <CopyUrlCell fileKey={key} r2PublicUrl={r2PublicUrl} />;
@@ -195,17 +213,23 @@ export const getColumns = (
   },
   {
     accessorKey: "type",
-    header: "Type",
+    header: ({ column }) => <SortableHeader column={column} title="Type" />,
+    size: 100,
+    minSize: 80,
     cell: ({ row }) => getFileType(row.original.key).toUpperCase() ?? "Unknown",
   },
   {
     accessorKey: "size",
-    header: "Size",
+    header: ({ column }) => <SortableHeader column={column} title="Size" />,
+    size: 120,
+    minSize: 100,
     cell: ({ row }) => formatBytes(row.getValue<number>("size")),
   },
   {
     accessorKey: "lastModified",
-    header: "Last Modified",
+    header: ({ column }) => <SortableHeader column={column} title="Last Modified" />,
+    size: 180,
+    minSize: 160,
     cell: ({ row }) => {
       const date = row.getValue<Date>("lastModified");
       return dayjs(date).format("YYYY-MM-DD HH:mm:ss");
@@ -214,6 +238,8 @@ export const getColumns = (
   {
     id: "actions",
     header: "Actions",
+    size: 80,
+    minSize: 60,
     cell: ({ row }) => <ActionsCell file={row.original} onDelete={onDelete} />,
     enableSorting: false,
     enableHiding: false,

@@ -1,6 +1,7 @@
 {
   "title": "积分明细",
   "description": "在这里查看您所有积分的获取和使用记录。",
+  "search_placeholder": "按类型或备注搜索...",
   "load_error": "加载积分明细失败，请稍后重试。",
   "no_records": "暂无积分明细。",
   "header_date": "日期",

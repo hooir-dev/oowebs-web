@@ -6,6 +6,7 @@ import {
   updateUserRole,
   UserWithSource,
 } from "@/actions/users/admin";
+import { SortableHeader } from "@/components/shared/sortable-header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -329,6 +330,8 @@ export const columns: ColumnDef<UserType>[] = [
   {
     id: "user",
     header: "User",
+    size: 260,
+    minSize: 200,
     cell: ({ row }) => {
       const { image, name, email, role } = row.original;
       const displayName = name || email;
@@ -336,7 +339,9 @@ export const columns: ColumnDef<UserType>[] = [
         <div className="flex items-center gap-3">
           <Avatar className="h-9 w-9">
             <AvatarImage src={image || undefined} alt={displayName} />
-            <AvatarFallback>{displayName[0].toUpperCase()}</AvatarFallback>
+            <AvatarFallback>
+              {(displayName?.[0] || "?").toUpperCase()}
+            </AvatarFallback>
           </Avatar>
           <div className="flex flex-col">
             <div className="flex items-center gap-1.5">
@@ -363,7 +368,11 @@ export const columns: ColumnDef<UserType>[] = [
   },
   {
     accessorKey: "affCode",
-    header: "Affiliate Code",
+    header: ({ column }) => (
+      <SortableHeader column={column} title="Affiliate Code" />
+    ),
+    size: 150,
+    minSize: 120,
     cell: ({ row }) => {
       const affCode = row.original.affCode;
       return (
@@ -374,6 +383,8 @@ export const columns: ColumnDef<UserType>[] = [
   {
     id: "utm",
     header: "UTM",
+    size: 160,
+    minSize: 120,
     cell: ({ row }) => {
       const { utmSource, utmMedium, utmCampaign, utmTerm, utmContent } =
         row.original;
@@ -411,7 +422,9 @@ export const columns: ColumnDef<UserType>[] = [
   },
   {
     accessorKey: "referrer",
-    header: "Referrer",
+    header: ({ column }) => <SortableHeader column={column} title="Referrer" />,
+    size: 180,
+    minSize: 140,
     cell: ({ row }) => {
       const referrer = row.original.referrer;
       if (!referrer) {
@@ -435,7 +448,9 @@ export const columns: ColumnDef<UserType>[] = [
   },
   {
     accessorKey: "countryCode",
-    header: "Country",
+    header: ({ column }) => <SortableHeader column={column} title="Country" />,
+    size: 120,
+    minSize: 100,
     cell: ({ row }) => {
       const countryCode = row.original.countryCode;
       return (
@@ -447,7 +462,9 @@ export const columns: ColumnDef<UserType>[] = [
   },
   {
     accessorKey: "browser",
-    header: "Browser",
+    header: ({ column }) => <SortableHeader column={column} title="Browser" />,
+    size: 130,
+    minSize: 100,
     cell: ({ row }) => {
       const browser = row.original.browser;
       return (
@@ -457,7 +474,9 @@ export const columns: ColumnDef<UserType>[] = [
   },
   {
     accessorKey: "os",
-    header: "OS",
+    header: ({ column }) => <SortableHeader column={column} title="OS" />,
+    size: 130,
+    minSize: 100,
     cell: ({ row }) => {
       const os = row.original.os;
       return <span className="text-sm text-muted-foreground">{os || "-"}</span>;
@@ -466,6 +485,8 @@ export const columns: ColumnDef<UserType>[] = [
   {
     id: "device",
     header: "Device",
+    size: 160,
+    minSize: 120,
     cell: ({ row }) => {
       const { deviceType, deviceBrand, deviceModel } = row.original;
 
@@ -478,7 +499,6 @@ export const columns: ColumnDef<UserType>[] = [
         return <span className="text-sm text-muted-foreground">-</span>;
       }
 
-      const displayText = deviceParts[0];
       const fullText = deviceParts.join(" / ");
 
       return <span className="text-sm text-muted-foreground">{fullText}</span>;
@@ -486,7 +506,9 @@ export const columns: ColumnDef<UserType>[] = [
   },
   {
     accessorKey: "language",
-    header: "Language",
+    header: ({ column }) => <SortableHeader column={column} title="Language" />,
+    size: 120,
+    minSize: 100,
     cell: ({ row }) => {
       const language = row.original.language;
       return (
@@ -496,7 +518,11 @@ export const columns: ColumnDef<UserType>[] = [
   },
   {
     accessorKey: "stripeCustomerId",
-    header: "Stripe Customer ID",
+    header: ({ column }) => (
+      <SortableHeader column={column} title="Stripe Customer ID" />
+    ),
+    size: 200,
+    minSize: 160,
     cell: ({ row }) => (
       <span
         className="cursor-pointer"
@@ -511,12 +537,16 @@ export const columns: ColumnDef<UserType>[] = [
   },
   {
     accessorKey: "createdAt",
-    header: "Joined",
+    header: ({ column }) => <SortableHeader column={column} title="Joined" />,
+    size: 170,
+    minSize: 150,
     cell: ({ row }) => dayjs(row.original.createdAt).format("YYYY-MM-DD HH:mm"),
   },
   {
     id: "actions",
     header: "Actions",
+    size: 80,
+    minSize: 60,
     cell: ({ row }) => <ActionsCell user={row.original} />,
   },
 ];

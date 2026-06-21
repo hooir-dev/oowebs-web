@@ -1,27 +1,24 @@
 'use server';
 
-import { actionResponse } from '@/lib/action-response';
+import { actionResponse, ActionResult } from '@/lib/action-response';
 import { getSession } from '@/lib/auth/server';
 import { getDb } from '@/lib/db';
 import { creditLogs as creditLogsSchema } from '@/lib/db/schema';
 import { getErrorMessage } from '@/lib/error-utils';
-import { count, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, or } from 'drizzle-orm';
 
 export type CreditLog = typeof creditLogsSchema.$inferSelect;
 
 interface ListCreditLogsParams {
   pageIndex?: number;
   pageSize?: number;
+  filter?: string;
 }
 
-interface ListCreditLogsResult {
-  success: boolean;
-  data?: {
-    logs: CreditLog[];
-    count: number;
-  };
-  error?: string;
-}
+type ListCreditLogsResult = ActionResult<{
+  logs: CreditLog[];
+  count: number;
+}>;
 
 /**
  * Fetches the credit usage history for the currently authenticated user with pagination.
@@ -30,6 +27,7 @@ interface ListCreditLogsResult {
 export async function getCreditLogs({
   pageIndex = 0,
   pageSize = 20,
+  filter = '',
 }: ListCreditLogsParams = {}): Promise<ListCreditLogsResult> {
   const session = await getSession()
   const user = session?.user;
@@ -38,7 +36,17 @@ export async function getCreditLogs({
   const db = getDb();
 
   try {
-    const whereClause = eq(creditLogsSchema.userId, user.id);
+    const userCondition = eq(creditLogsSchema.userId, user.id);
+    const escaped = filter.replace(/%/g, '\\%').replace(/_/g, '\\_');
+    const searchCondition = escaped
+      ? or(
+          ilike(creditLogsSchema.notes, `%${escaped}%`),
+          ilike(creditLogsSchema.type, `%${escaped}%`)
+        )
+      : undefined;
+    const whereClause = searchCondition
+      ? and(userCondition, searchCondition)
+      : userCondition;
 
     const logsQuery = db
       .select()

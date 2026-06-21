@@ -1,18 +1,17 @@
 "use client";
 
-import {
-  ColumnDef,
-  ColumnPinningState,
-  flexRender,
-  getCoreRowModel,
-  getSortedRowModel,
-  PaginationState,
-  SortingState,
-  useReactTable,
-} from "@tanstack/react-table";
-
 import { getOrders, GetOrdersResult } from "@/actions/orders/admin";
-import { Button } from "@/components/ui/button";
+import {
+  DataTableContainer,
+  DataTableEmptyState,
+  getTableLoadingState,
+} from "@/components/shared/data-table-container";
+import { DataTableToolbar } from "@/components/shared/data-table-toolbar";
+import {
+  PinnedTableCell,
+  PinnedTableHead,
+} from "@/components/shared/pinned-column";
+import { TablePagination } from "@/components/shared/table-elements";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -21,29 +20,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableHeader, TableRow } from "@/components/ui/table";
+import { useDataTable } from "@/hooks/use-data-table";
 import {
   ALL_ORDER_TYPES,
   ORDER_PROVIDERS,
 } from "@/lib/payments/provider-utils";
-import { Loader2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  ColumnDef,
+  ColumnPinningState,
+  flexRender,
+} from "@tanstack/react-table";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useDebounce } from "use-debounce";
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
-  initialData: TData[];
-  initialPageCount: number;
   pageSize: number;
-  totalCount: number;
 }
 
 const ORDER_TYPES = ALL_ORDER_TYPES;
@@ -54,235 +47,167 @@ const ORDER_STATUSES = [
   "canceled",
 ];
 
+interface OrderFilters {
+  search: string;
+  provider: string;
+  orderType: string;
+  status: string;
+}
+
 export function OrdersDataTable<TData, TValue>({
   columns,
-  initialData,
-  initialPageCount,
   pageSize,
-  totalCount,
 }: DataTableProps<TData, TValue>) {
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [globalFilter, setGlobalFilter] = useState("");
-  const [debouncedGlobalFilter] = useDebounce(globalFilter, 500);
-  const [provider, setProvider] = useState("");
-  const [orderType, setOrderType] = useState("");
-  const [status, setStatus] = useState("");
-  const [columnPinning, setColumnPinning] = useState<ColumnPinningState>({
+  const [columnPinning] = useState<ColumnPinningState>({
     left: ["id", "users"],
   });
 
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: pageSize,
-  });
-  const [data, setData] = useState<TData[]>(initialData);
-  const [pageCount, setPageCount] = useState<number>(initialPageCount);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-
-  const initialLoad = useMemo(
-    () =>
-      !debouncedGlobalFilter &&
-      !provider &&
-      !orderType &&
-      !status &&
-      pagination.pageIndex === 0,
-    [debouncedGlobalFilter, provider, orderType, status, pagination.pageIndex]
-  );
-
-  useEffect(() => {
-    setPagination((prev) =>
-      prev.pageIndex !== 0 ? { ...prev, pageIndex: 0 } : prev
-    );
-  }, [debouncedGlobalFilter, provider, orderType, status]);
-
-  useEffect(() => {
-    if (initialLoad) {
-      if (data !== initialData) {
-        setData(initialData);
-        setPageCount(initialPageCount);
-      }
-      return;
-    }
-
-    const fetchData = async () => {
-      setIsLoading(true);
+  const {
+    table,
+    isLoading,
+    isInitialLoading,
+    isFetching,
+    pagination,
+    totalCount,
+    pageCount,
+    filters,
+    updateFilter,
+    refetch,
+  } = useDataTable<TData, OrderFilters>({
+    columns,
+    queryKey: ["admin-orders"],
+    pageSize,
+    initialFilters: {
+      search: "",
+      provider: "",
+      orderType: "",
+      status: "",
+    },
+    columnPinning,
+    fetchData: async ({ pageIndex, pageSize, filters }) => {
       try {
         const result: GetOrdersResult = await getOrders({
-          pageIndex: pagination.pageIndex,
-          pageSize: pagination.pageSize,
-          filter: debouncedGlobalFilter,
-          provider: provider || undefined,
-          orderType: orderType || undefined,
-          status: status || undefined,
+          pageIndex,
+          pageSize,
+          filter: filters.search,
+          provider: filters.provider || undefined,
+          orderType: filters.orderType || undefined,
+          status: filters.status || undefined,
         });
-        if (result.success) {
-          setData(result.data?.orders as TData[]);
-          setPageCount(
-            Math.ceil((result.data?.totalCount || 0) / pagination.pageSize)
-          );
-        } else {
+
+        if (!result.success) {
           toast.error("Failed to fetch data", {
             description: result.error,
           });
-          setData([]);
-          setPageCount(0);
+          return null;
         }
+
+        if (result.data) {
+          return {
+            data: result.data.orders as TData[],
+            totalCount: result.data.totalCount || 0,
+          };
+        }
+
+        return null;
       } catch (error: any) {
         toast.error("Failed to fetch data", {
           description: error.message,
         });
-        setData([]);
-        setPageCount(0);
-      } finally {
-        setIsLoading(false);
+        return null;
       }
-    };
-
-    fetchData();
-  }, [
-    debouncedGlobalFilter,
-    provider,
-    orderType,
-    status,
-    pagination.pageIndex,
-    pagination.pageSize,
-    initialData,
-    initialLoad,
-    initialPageCount,
-  ]);
-
-  const table = useReactTable({
-    data,
-    columns,
-    pageCount: pageCount,
-    state: {
-      sorting,
-      pagination,
-      columnPinning,
     },
-    onSortingChange: setSorting,
-    onPaginationChange: setPagination,
-    onColumnPinningChange: setColumnPinning,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    manualPagination: true,
-    manualFiltering: true,
-    manualSorting: true,
-    debugTable: process.env.NODE_ENV === "development",
   });
 
+  const { hasData } = getTableLoadingState({
+    isLoading,
+    dataLength: table.getRowModel().rows.length,
+  });
+
+  const filterSelects = useMemo(
+    () => [
+      {
+        key: "provider" as const,
+        label: "All Providers",
+        placeholder: "Provider",
+        width: "w-[180px]",
+        options: ORDER_PROVIDERS,
+      },
+      {
+        key: "orderType" as const,
+        label: "All Types",
+        placeholder: "Order Type",
+        width: "w-[180px]",
+        options: ORDER_TYPES,
+      },
+      {
+        key: "status" as const,
+        label: "All Statuses",
+        placeholder: "Status",
+        width: "w-[180px]",
+        options: ORDER_STATUSES,
+      },
+    ],
+    []
+  );
+
   return (
-    <div>
-      <div className="flex items-center justify-between py-4">
+    <div className="space-y-4">
+      <DataTableToolbar onRefresh={refetch} isRefreshing={isFetching}>
         <Input
           placeholder="Search by Email, Order ID..."
-          value={globalFilter ?? ""}
-          onChange={(event) => setGlobalFilter(event.target.value)}
-          className="max-w-sm"
+          value={filters.search}
+          onChange={(event) => updateFilter("search", event.target.value)}
+          className="h-8 max-w-sm"
         />
-        <div className="flex items-center space-x-2">
+        {filterSelects.map((select) => (
           <Select
-            value={provider || "all"}
-            onValueChange={(value) => setProvider(value === "all" ? "" : value)}
-          >
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Provider" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Providers</SelectItem>
-              {ORDER_PROVIDERS.map((p) => (
-                <SelectItem key={p} value={p} className="capitalize">
-                  {p}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={orderType || "all"}
+            key={select.key}
+            value={filters[select.key] || "all"}
             onValueChange={(value) =>
-              setOrderType(value === "all" ? "" : value)
+              updateFilter(select.key, value === "all" ? "" : value)
             }
           >
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Order Type" />
+            <SelectTrigger className={`${select.width} h-8 text-xs`}>
+              <SelectValue placeholder={select.placeholder} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
-              {ORDER_TYPES.map((t) => (
-                <SelectItem key={t} value={t}>
-                  {t}
+              <SelectItem value="all">{select.label}</SelectItem>
+              {select.options.map((option) => (
+                <SelectItem
+                  key={option}
+                  value={option}
+                  className={select.key === "provider" ? "capitalize" : ""}
+                >
+                  {option}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <Select
-            value={status || "all"}
-            onValueChange={(value) => setStatus(value === "all" ? "" : value)}
-          >
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
-              {ORDER_STATUSES.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-      <div className="relative min-h-[200px] max-h-[calc(100vh-200px)] overflow-auto rounded-md border">
-        {isLoading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/50 backdrop-blur-xs">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        )}
+        ))}
+      </DataTableToolbar>
+
+      <DataTableContainer
+        isInitialLoading={isInitialLoading}
+        isFetching={isFetching}
+        hasData={hasData}
+        columnCount={columns.length}
+        maxHeight="calc(100vh - 170px)"
+      >
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  return (
-                    <TableHead
-                      key={header.id}
-                      style={{
-                        width: header.getSize(),
-                        minWidth: header.column.columnDef.minSize,
-                        maxWidth: header.column.columnDef.maxSize,
-                        position: header.column.getIsPinned()
-                          ? "sticky"
-                          : "relative",
-                        left:
-                          header.column.getIsPinned() === "left"
-                            ? `${header.column.getStart("left")}px`
-                            : undefined,
-                        right:
-                          header.column.getIsPinned() === "right"
-                            ? `${header.column.getAfter("right")}px`
-                            : undefined,
-                        zIndex: header.column.getIsPinned() ? 20 : 1,
-                        backgroundColor: "var(--background)",
-                        boxShadow:
-                          header.column.getIsPinned() === "left" &&
-                          header.column.getIsLastColumn("left")
-                            ? "2px 0 4px -2px rgba(0, 0, 0, 0.1)"
-                            : header.column.getIsPinned() === "right" &&
-                                header.column.getIsFirstColumn("right")
-                              ? "-2px 0 4px -2px rgba(0, 0, 0, 0.1)"
-                              : undefined,
-                      }}
-                    >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
-                    </TableHead>
-                  );
-                })}
+                {headerGroup.headers.map((header) => (
+                  <PinnedTableHead key={header.id} header={header}>
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
+                  </PinnedTableHead>
+                ))}
               </TableRow>
             ))}
           </TableHeader>
@@ -294,80 +219,30 @@ export function OrdersDataTable<TData, TValue>({
                   data-state={row.getIsSelected() && "selected"}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      style={{
-                        width: cell.column.getSize(),
-                        minWidth: cell.column.columnDef.minSize,
-                        maxWidth: cell.column.columnDef.maxSize,
-                        position: cell.column.getIsPinned()
-                          ? "sticky"
-                          : "relative",
-                        left:
-                          cell.column.getIsPinned() === "left"
-                            ? `${cell.column.getStart("left")}px`
-                            : undefined,
-                        right:
-                          cell.column.getIsPinned() === "right"
-                            ? `${cell.column.getAfter("right")}px`
-                            : undefined,
-                        zIndex: cell.column.getIsPinned() ? 20 : 1,
-                        backgroundColor: "var(--background)",
-                        boxShadow:
-                          cell.column.getIsPinned() === "left" &&
-                          cell.column.getIsLastColumn("left")
-                            ? "2px 0 4px -2px rgba(0, 0, 0, 0.1)"
-                            : cell.column.getIsPinned() === "right" &&
-                                cell.column.getIsFirstColumn("right")
-                              ? "-2px 0 4px -2px rgba(0, 0, 0, 0.1)"
-                              : undefined,
-                      }}
-                    >
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
-                    </TableCell>
+                    <PinnedTableCell key={cell.id} cell={cell} />
                   ))}
                 </TableRow>
               ))
             ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  {isLoading ? "" : "No results."}
-                </TableCell>
-              </TableRow>
+              <DataTableEmptyState colSpan={columns.length} />
             )}
           </TableBody>
         </Table>
-      </div>
-      <div className="flex items-center justify-between space-x-2 py-4">
-        <div className="text-sm text-muted-foreground">
-          Page {table.getState().pagination.pageIndex + 1} of{" "}
-          {table.getPageCount()} ({totalCount} Orders)
-        </div>
-        <div className="space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage() || isLoading}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage() || isLoading}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+      </DataTableContainer>
+
+      <TablePagination
+        pageIndex={pagination.pageIndex}
+        pageCount={pageCount}
+        totalItems={totalCount}
+        isLoading={isLoading}
+        onPrevious={() => table.previousPage()}
+        onNext={() => table.nextPage()}
+        pageSize={pagination.pageSize}
+        onPageSizeChange={(size) => table.setPageSize(size)}
+        onPageChange={(index) => table.setPageIndex(index)}
+        showFirstLast={pageCount > 5}
+        infoMode="range"
+      />
     </div>
   );
 }

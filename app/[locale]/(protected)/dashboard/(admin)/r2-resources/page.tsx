@@ -1,4 +1,3 @@
-import { listR2Files } from "@/actions/r2-resources";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ADMIN_UPLOAD_IMAGE_PATH, BLOGS_IMAGE_PATH } from "@/config/common";
 import { constructMetadata } from "@/lib/metadata";
@@ -43,50 +42,11 @@ const CATEGORIES = [
   { name: "Image to Video", prefix: "image-to-videos/" },
 ];
 
-const PAGE_SIZE = 40;
-
-async function CategoryTable({ categoryPrefix }: { categoryPrefix: string }) {
-  const initialResult = await listR2Files({
-    categoryPrefix: categoryPrefix,
-    pageSize: PAGE_SIZE,
-  });
-
-  if (!initialResult.success || !initialResult.data) {
-    console.error(
-      "Failed to load initial files for category:",
-      categoryPrefix,
-      initialResult.error
-    );
-    return (
-      <div className="text-red-500">
-        Error loading images: {initialResult.error}
-      </div>
-    );
-  }
-
-  const { files: initialFiles, nextContinuationToken } = initialResult.data;
-
-  const initialTokenMap: Record<number, string | null> = {};
-  if (nextContinuationToken) {
-    initialTokenMap[0] = nextContinuationToken;
-  }
-
-  const initialHasMore = nextContinuationToken !== undefined;
-
-  return (
-    <ImagesDataTable
-      initialData={initialFiles}
-      initialHasMore={initialHasMore}
-      initialTokenMap={initialTokenMap}
-      categoryPrefix={categoryPrefix}
-      r2PublicUrl={process.env.R2_PUBLIC_URL}
-      pageSize={PAGE_SIZE}
-    />
-  );
-}
+const PAGE_SIZE = 100;
 
 export default function Page() {
   const defaultCategory = CATEGORIES[0].prefix;
+  const r2PublicUrl = process.env.R2_PUBLIC_URL;
 
   return (
     <div className="mt-6">
@@ -101,7 +61,11 @@ export default function Page() {
 
         {CATEGORIES.map((cat) => (
           <TabsContent key={cat.prefix} value={cat.prefix} className="mt-0">
-            <CategoryTable categoryPrefix={cat.prefix} />
+            <ImagesDataTable
+              categoryPrefix={cat.prefix}
+              r2PublicUrl={r2PublicUrl}
+              pageSize={PAGE_SIZE}
+            />
           </TabsContent>
         ))}
       </Tabs>

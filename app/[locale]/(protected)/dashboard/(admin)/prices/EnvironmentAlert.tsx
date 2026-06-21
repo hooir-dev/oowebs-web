@@ -8,7 +8,7 @@ export function EnvironmentAlert() {
   const t = useTranslations("Prices.EnvironmentAlert");
 
   return (
-    <Alert className="border-primary/50 bg-primary/20 dark:bg-primary/20 mb-0 text-primary">
+    <Alert className="border-primary/50 bg-primary/20 dark:bg-primary/20 mb-4 text-primary">
       <Info className="h-4 w-4" />
       <AlertTitle className="text-primary">{t("title")}</AlertTitle>
       <AlertDescription className="text-primary">

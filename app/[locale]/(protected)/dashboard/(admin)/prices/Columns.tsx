@@ -9,7 +9,8 @@ import {
 import { pricingPlans as pricingPlansSchema } from "@/lib/db/schema";
 import { isRecurringPaymentType } from "@/lib/payments/provider-utils";
 import { ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+import { SortableHeader } from "@/components/shared/sortable-header";
 import Link from "next/link";
 import { PriceListActions } from "./PriceListActions";
 
@@ -18,17 +19,11 @@ type PricingPlan = typeof pricingPlansSchema.$inferSelect;
 export const columns: ColumnDef<PricingPlan>[] = [
   {
     accessorKey: "environment",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Environment
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => (
+      <SortableHeader column={column} title="Environment" />
+    ),
+    size: 110,
+    minSize: 90,
     cell: ({ row }) => {
       const environment = row.getValue("environment") as string;
       const variant = environment === "live" ? "default" : "secondary";
@@ -42,7 +37,8 @@ export const columns: ColumnDef<PricingPlan>[] = [
   },
   {
     accessorKey: "cardTitle",
-    header: "Title",
+    header: ({ column }) => <SortableHeader column={column} title="Title" />,
+    size: 260,
     minSize: 200,
     cell: ({ row }) => (
       <span className="font-medium">{row.getValue("cardTitle")}</span>
@@ -50,7 +46,8 @@ export const columns: ColumnDef<PricingPlan>[] = [
   },
   {
     accessorKey: "groupSlug",
-    header: "Group",
+    header: ({ column }) => <SortableHeader column={column} title="Group" />,
+    size: 140,
     minSize: 100,
     cell: ({ row }) => {
       const groupSlug = row.getValue("groupSlug") as string;
@@ -64,7 +61,9 @@ export const columns: ColumnDef<PricingPlan>[] = [
   },
   {
     accessorKey: "isActive",
-    header: "Status",
+    header: ({ column }) => <SortableHeader column={column} title="Status" />,
+    size: 110,
+    minSize: 90,
     cell: ({ row }) => {
       const isActive = row.getValue("isActive") as boolean;
       return isActive ? (
@@ -77,7 +76,8 @@ export const columns: ColumnDef<PricingPlan>[] = [
   },
   {
     accessorKey: "provider",
-    header: "Provider",
+    header: ({ column }) => <SortableHeader column={column} title="Provider" />,
+    size: 120,
     minSize: 100,
     cell: ({ row }) => {
       const plan = row.original;
@@ -97,7 +97,8 @@ export const columns: ColumnDef<PricingPlan>[] = [
   },
   {
     accessorKey: "priceIdOrProductId",
-    header: "Price ID or Product ID",
+    header: ({ column }) => <SortableHeader column={column} title="Price ID or Product ID" />,
+    size: 240,
     minSize: 200,
     cell: ({ row }) => {
       const plan = row.original;
@@ -149,12 +150,13 @@ export const columns: ColumnDef<PricingPlan>[] = [
         </div>
       );
     },
-    enableSorting: true,
+    enableSorting: false,
   },
   {
     accessorKey: "price",
-    header: "Price",
-    minSize: 200,
+    header: ({ column }) => <SortableHeader column={column} title="Price" />,
+    size: 200,
+    minSize: 160,
     cell: ({ row }) => {
       const plan = row.original;
       const displayPrice = plan.displayPrice;
@@ -188,8 +190,9 @@ export const columns: ColumnDef<PricingPlan>[] = [
   },
   {
     accessorKey: "promoCode",
-    header: "Promo Code",
-    minSize: 100,
+    header: ({ column }) => <SortableHeader column={column} title="Promo Code" />,
+    size: 140,
+    minSize: 110,
     cell: ({ row }) => {
       const plan = row.original;
       const stripeCouponId = plan.stripeCouponId;
@@ -216,7 +219,8 @@ export const columns: ColumnDef<PricingPlan>[] = [
   },
   {
     accessorKey: "paymentType",
-    header: "Payment Type",
+    header: ({ column }) => <SortableHeader column={column} title="Payment Type" />,
+    size: 170,
     minSize: 150,
     cell: ({ row }) => {
       const paymentType = row.getValue("paymentType") as string | null;
@@ -240,7 +244,9 @@ export const columns: ColumnDef<PricingPlan>[] = [
   },
   {
     accessorKey: "features",
-    header: "Features",
+    header: ({ column }) => <SortableHeader column={column} title="Features" />,
+    size: 140,
+    minSize: 120,
     cell: ({ row }) => {
       const features = row.getValue("features") as unknown[] | null;
       if (!features || !Array.isArray(features) || features.length === 0) {
@@ -278,28 +284,25 @@ export const columns: ColumnDef<PricingPlan>[] = [
   },
   {
     accessorKey: "displayOrder",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          className="text-center w-full justify-center"
-        >
-          Order
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => (
+      <SortableHeader
+        column={column}
+        title="Order"
+        className="w-full justify-center"
+      />
+    ),
     cell: ({ row }) => {
       return <div className="text-center">{row.getValue("displayOrder")}</div>;
     },
     enableSorting: true,
-    size: 50,
+    size: 80,
+    minSize: 60,
   },
   {
     accessorKey: "benefitsJsonb",
-    header: "Benefits",
-    minSize: 200,
+    header: ({ column }) => <SortableHeader column={column} title="Benefits" />,
+    size: 220,
+    minSize: 180,
     cell: ({ row }) => {
       const benefits = row.getValue("benefitsJsonb") as object | null;
       const benefitsCount =
@@ -310,12 +313,6 @@ export const columns: ColumnDef<PricingPlan>[] = [
       if (benefitsCount === 0) {
         return <span className="text-muted-foreground text-sm">-</span>;
       }
-
-      const benefitsString = JSON.stringify(benefits);
-      const displayString =
-        benefitsString.length > 40
-          ? benefitsString.substring(0, 37) + "..."
-          : benefitsString;
 
       return (
         <TooltipProvider>
@@ -339,6 +336,8 @@ export const columns: ColumnDef<PricingPlan>[] = [
   {
     id: "actions",
     header: "Actions",
+    size: 100,
+    minSize: 80,
     cell: ({ row, table }) => {
       const plan = row.original;
 

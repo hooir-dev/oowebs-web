@@ -1,16 +1,20 @@
 "use client";
 
+import { SortableHeader } from "@/components/shared/sortable-header";
 import { Badge } from "@/components/ui/badge";
 import { getOrderTypeLabel } from "@/lib/payments/provider-utils";
 import { OrderWithUser } from "@/types/admin/orders";
 import { ColumnDef } from "@tanstack/react-table";
 import dayjs from "dayjs";
 import { toast } from "sonner";
+import { formatCurrency } from "@/lib/utils";
 
 export const columns: ColumnDef<OrderWithUser>[] = [
   {
     accessorKey: "id",
-    header: "ID",
+    header: ({ column }) => <SortableHeader column={column} title="ID" />,
+    size: 220,
+    minSize: 180,
     cell: ({ row }) => {
       const id = row.getValue("id") as string;
       return (
@@ -29,6 +33,8 @@ export const columns: ColumnDef<OrderWithUser>[] = [
   {
     accessorKey: "users",
     header: "User",
+    size: 220,
+    minSize: 180,
     cell: ({ row }) => {
       const user = row.original.users;
       return (
@@ -51,14 +57,20 @@ export const columns: ColumnDef<OrderWithUser>[] = [
   },
   {
     accessorKey: "provider",
-    header: "Provider",
+    header: ({ column }) => <SortableHeader column={column} title="Provider" />,
+    size: 120,
+    minSize: 100,
     cell: ({ row }) => {
       return <span className="font-mono">{row.original.provider}</span>;
     },
   },
   {
     accessorKey: "providerOrderId",
-    header: "Provider Order ID",
+    header: ({ column }) => (
+      <SortableHeader column={column} title="Provider Order ID" />
+    ),
+    size: 220,
+    minSize: 180,
     cell: ({ row }) => {
       const providerOrderId = row.getValue("providerOrderId") as string;
       return (
@@ -78,30 +90,33 @@ export const columns: ColumnDef<OrderWithUser>[] = [
   },
   {
     accessorKey: "amountTotal",
-    header: "Amount",
-    cell: ({ row }) => (
-      <div className="flex flex-col w-[120px]">
-        <span>
-          {new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: row.original.currency,
-          }).format(Number(row.original.amountTotal))}
-        </span>
-        {row.original.amountDiscount ? (
-          <span className="text-xs text-muted-foreground">
-            Discount:{" "}
-            {new Intl.NumberFormat("en-US", {
-              style: "currency",
-              currency: row.original.currency,
-            }).format(Number(row.original.amountDiscount))}
-          </span>
-        ) : null}
-      </div>
-    ),
+    header: ({ column }) => <SortableHeader column={column} title="Amount" />,
+    size: 140,
+    minSize: 120,
+    cell: ({ row }) => {
+      const currency = row.original.currency;
+      const amountTotal = Number(row.original.amountTotal);
+      const amountDiscount = row.original.amountDiscount
+        ? Number(row.original.amountDiscount)
+        : null;
+
+      return (
+        <div className="flex flex-col w-[120px]">
+          <span>{formatCurrency(amountTotal, currency)}</span>
+          {amountDiscount ? (
+            <span className="text-xs text-muted-foreground">
+              Discount: {formatCurrency(amountDiscount, currency)}
+            </span>
+          ) : null}
+        </div>
+      );
+    },
   },
   {
     accessorKey: "orderType",
-    header: "Type",
+    header: ({ column }) => <SortableHeader column={column} title="Type" />,
+    size: 140,
+    minSize: 120,
     cell: ({ row }) => (
       <Badge variant="outline">
         {getOrderTypeLabel(row.original.orderType)}
@@ -110,8 +125,10 @@ export const columns: ColumnDef<OrderWithUser>[] = [
   },
   {
     accessorKey: "status",
-    header: "Status",
-    cell: ({ row }: any) => {
+    header: ({ column }) => <SortableHeader column={column} title="Status" />,
+    size: 140,
+    minSize: 120,
+    cell: ({ row }) => {
       const status = row.original.status as string;
       let variant: "secondary" | "destructive" | "outline" = "outline";
       if (status === "succeeded") {
@@ -126,7 +143,11 @@ export const columns: ColumnDef<OrderWithUser>[] = [
   },
   {
     accessorKey: "createdAt",
-    header: "Created At",
+    header: ({ column }) => (
+      <SortableHeader column={column} title="Created At" />
+    ),
+    size: 180,
+    minSize: 160,
     cell: ({ row }) => {
       const date = row.getValue("createdAt") as string | Date;
       try {

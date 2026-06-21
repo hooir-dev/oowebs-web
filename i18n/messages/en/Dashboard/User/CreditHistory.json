@@ -1,6 +1,7 @@
 {
   "title": "Credit History",
   "description": "View the history of all your credit grants and usages here.",
+  "search_placeholder": "Search by type or notes...",
   "load_error": "Failed to load credit history. Please try again later.",
   "no_records": "No credit history records found.",
   "header_date": "Date",

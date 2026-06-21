@@ -2,6 +2,7 @@
 
 import { PostListActions } from "@/components/cms/PostListActions";
 import { Badge } from "@/components/ui/badge";
+import { SortableHeader } from "@/components/shared/sortable-header";
 import { PostWithTags } from "@/types/cms";
 import { ColumnDef } from "@tanstack/react-table";
 import dayjs from "dayjs";
@@ -40,21 +41,27 @@ const getVisibilityBadgeVariant = (
 export const columns: ColumnDef<PostWithTags>[] = [
   {
     accessorKey: "title",
-    header: "Title",
+    header: ({ column }) => <SortableHeader column={column} title="Title" />,
+    size: 280,
+    minSize: 200,
     cell: ({ row }) => {
       return <div className="font-medium">{row.getValue("title")}</div>;
     },
   },
   {
     accessorKey: "language",
-    header: "Language",
+    header: ({ column }) => <SortableHeader column={column} title="Language" />,
+    size: 120,
+    minSize: 100,
     cell: ({ row }) => (
       <Badge variant="outline">{row.getValue("language")}</Badge>
     ),
   },
   {
     accessorKey: "isPinned",
-    header: "Pinned",
+    header: ({ column }) => <SortableHeader column={column} title="Pinned" />,
+    size: 100,
+    minSize: 80,
     cell: ({ row }) => (
       <div className="flex items-center gap-2">
         {row.getValue("isPinned") ? <Pin className="w-4 h-4" /> : "-"}
@@ -63,7 +70,9 @@ export const columns: ColumnDef<PostWithTags>[] = [
   },
   {
     accessorKey: "status",
-    header: "Status",
+    header: ({ column }) => <SortableHeader column={column} title="Status" />,
+    size: 120,
+    minSize: 100,
     cell: ({ row }) => {
       const status = row.getValue("status") as string;
       return <Badge variant={getStatusBadgeVariant(status)}>{status}</Badge>;
@@ -71,7 +80,9 @@ export const columns: ColumnDef<PostWithTags>[] = [
   },
   {
     accessorKey: "visibility",
-    header: "Visibility",
+    header: ({ column }) => <SortableHeader column={column} title="Visibility" />,
+    size: 140,
+    minSize: 120,
     cell: ({ row }) => {
       const visibility = row.getValue("visibility") as string;
       return (
@@ -84,6 +95,8 @@ export const columns: ColumnDef<PostWithTags>[] = [
   {
     accessorKey: "tags",
     header: "Tags",
+    size: 200,
+    minSize: 150,
     cell: ({ row }) => {
       const tags = row.original.tags || [];
       if (tags.length === 0)
@@ -102,7 +115,9 @@ export const columns: ColumnDef<PostWithTags>[] = [
   },
   {
     accessorKey: "publishedAt",
-    header: "Published",
+    header: ({ column }) => <SortableHeader column={column} title="Published" />,
+    size: 170,
+    minSize: 150,
     cell: ({ row }) => {
       const date = row.getValue("publishedAt") as string | Date;
       try {
@@ -115,6 +130,9 @@ export const columns: ColumnDef<PostWithTags>[] = [
   {
     id: "actions",
     header: "Actions",
+    size: 80,
+    minSize: 60,
+    enableSorting: false,
     cell: ({ row }) => {
       const post = row.original;
       return (
