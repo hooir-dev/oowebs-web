@@ -13,6 +13,7 @@ import PostHogProvider from "@/components/tracking/PostHogProvider";
 import RybbitScript from "@/components/tracking/RybbitScript";
 import ToltScript from "@/components/tracking/ToltScript";
 import UmamiScript from "@/components/tracking/UmamiScript";
+import ServiceWorkerRegister from "@/components/pwa/ServiceWorkerRegister";
 import { Toaster } from "@/components/ui/sonner";
 import { siteConfig } from "@/config/site";
 import { DEFAULT_LOCALE, Locale, routing } from "@/i18n/routing";
@@ -103,6 +104,7 @@ export default async function LocaleLayout({
           </ThemeProvider>
         </NextIntlClientProvider>
         <GoogleOneTap />
+        <ServiceWorkerRegister />
         <CrispChat />
         <Toaster richColors />
         <TailwindIndicator />

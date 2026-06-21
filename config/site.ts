@@ -12,6 +12,8 @@ const EMAIL_URL = process.env.DEFAULT_ADMIN_EMAIL || ''
 
 export const siteConfig: SiteConfig = {
   name: "NEXTY.DEV",
+  description:
+    "Nexty is a feature-rich, full-stack SaaS application boilerplate built with Next.js 16, React 19, and PostgreSQL.",
   url: BASE_URL,
   authors: [
     {
@@ -38,6 +40,9 @@ export const siteConfig: SiteConfig = {
   icons: {
     icon: "/favicon.ico",
     shortcut: "/logo.png",
-    apple: "/logo.png", // apple-touch-icon.png
+    // Opaque, full-bleed icon with the theme-color background baked in.
+    // iOS renders apple-touch-icon as-is (ignoring transparency / manifest bg),
+    // so this must be the opaque file or white edges leak through on the home screen.
+    apple: "/apple-touch-icon.png",
   },
 }
