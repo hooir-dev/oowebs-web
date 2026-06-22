@@ -1,4 +1,7 @@
 import { GoogleOneTap } from "@/components/auth/GoogleOneTap";
+import { FeedbackDialog } from "@/components/feedback/FeedbackDialog";
+import { FeedbackFab } from "@/components/feedback/FeedbackFab";
+import { FeedbackProvider } from "@/components/feedback/FeedbackProvider";
 import { LanguageDetectionAlert } from "@/components/LanguageDetectionAlert";
 import ConsentBanner from "@/components/shared/CookieConsent/ConsentBanner";
 import ConsentGate from "@/components/shared/CookieConsent/ConsentGate";
@@ -97,9 +100,13 @@ export default async function LocaleLayout({
             enableSystem
           >
             <PostHogProvider>
-              {messages.LanguageDetection && <LanguageDetectionAlert />}
+              <FeedbackProvider>
+                {messages.LanguageDetection && <LanguageDetectionAlert />}
 
-              {children}
+                {children}
+                <FeedbackFab />
+                <FeedbackDialog />
+              </FeedbackProvider>
             </PostHogProvider>
           </ThemeProvider>
         </NextIntlClientProvider>

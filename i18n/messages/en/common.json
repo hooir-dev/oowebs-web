@@ -71,6 +71,11 @@
         "name": "Credit History",
         "href": "/dashboard/credit-history",
         "icon": "Coins"
+      },
+      {
+        "name": "My Feedback",
+        "href": "/dashboard/my-feedbacks",
+        "icon": "MessageSquare"
       }
     ],
     "AdminMenus": [
@@ -108,6 +113,11 @@
         "name": "R2 Files",
         "href": "/dashboard/r2-resources",
         "icon": "FileBox"
+      },
+      {
+        "name": "Feedbacks",
+        "href": "/dashboard/feedbacks",
+        "icon": "MessageSquareText"
       }
     ]
   },

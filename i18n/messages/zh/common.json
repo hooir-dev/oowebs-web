@@ -71,6 +71,11 @@
         "name": "积分明细",
         "href": "/dashboard/credit-history",
         "icon": "Coins"
+      },
+      {
+        "name": "我的反馈",
+        "href": "/dashboard/my-feedbacks",
+        "icon": "MessageSquare"
       }
     ],
     "AdminMenus": [
@@ -108,6 +113,11 @@
         "name": "R2资源管理",
         "href": "/dashboard/r2-resources",
         "icon": "FileBox"
+      },
+      {
+        "name": "用户反馈",
+        "href": "/dashboard/feedbacks",
+        "icon": "MessageSquareText"
       }
     ]
   },

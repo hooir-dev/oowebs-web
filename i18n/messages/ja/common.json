@@ -71,6 +71,11 @@
         "name": "クレジット履歴",
         "href": "/dashboard/credit-history",
         "icon": "Coins"
+      },
+      {
+        "name": "マイフィードバック",
+        "href": "/dashboard/my-feedbacks",
+        "icon": "MessageSquare"
       }
     ],
     "AdminMenus": [
@@ -108,6 +113,11 @@
         "name": "R2リソース",
         "href": "/dashboard/r2-resources",
         "icon": "FileBox"
+      },
+      {
+        "name": "フィードバック",
+        "href": "/dashboard/feedbacks",
+        "icon": "MessageSquareText"
       }
     ]
   },
