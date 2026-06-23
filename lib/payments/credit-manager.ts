@@ -52,15 +52,15 @@ export async function upgradeOneTimeCredits(userId: string, planId: string, orde
   // --- TODO: [custom] Upgrade the user's benefits ---
   /**
    * Complete the user's benefit upgrade based on your business logic.
-   * We recommend defining benefits in the `benefitsJsonb` field within your pricing plans (accessible in the dashboard at /dashboard/prices). This code upgrades the user's benefits based on those defined benefits.
+   * We recommend defining benefits in the `benefitsJsonb` field within your pricing plans (accessible in the dashboard at /dashboard/admin/prices). This code upgrades the user's benefits based on those defined benefits.
    * The following code provides an example using `oneTimeCredits`.  Modify the code below according to your specific business logic if you need to upgrade other benefits.
    * 
    * 根据你的业务逻辑，为用户完成权益升级。
-   * 我们建议在定价方案的 `benefitsJsonb` 字段中（可在仪表板的 /dashboard/prices 访问）定义权益。此代码会根据定义的权益，为用户完成权益升级。
+   * 我们建议在定价方案的 `benefitsJsonb` 字段中（可在仪表板的 /dashboard/admin/prices 访问）定义权益。此代码会根据定义的权益，为用户完成权益升级。
    * 以下代码以 `oneTimeCredits` 为例。如果你需要升级其他权益，请根据你的具体业务逻辑修改以下代码。
    * 
    * お客様のビジネスロジックに基づいて、ユーザーの特典アップグレードを完了させてください。
-   * 特典は、料金プランの `benefitsJsonb` フィールド（ダッシュボードの /dashboard/prices でアクセス可能）で定義することをお勧めします。このコードは、定義された特典に基づいて、ユーザーの特典をアップグレードします。
+   * 特典は、料金プランの `benefitsJsonb` フィールド（ダッシュボードの /dashboard/admin/prices でアクセス可能）で定義することをお勧めします。このコードは、定義された特典に基づいて、ユーザーの特典をアップグレードします。
    * 以下のコードは、`oneTimeCredits` を使用した例です。他の特典をアップグレードする必要がある場合は、お客様のビジネスロジックに従って、以下のコードを修正してください。
    */
   const planDataResults = await db
@@ -155,15 +155,15 @@ export async function revokeOneTimeCredits(refundAmountCents: number, originalOr
   // --- TODO: [custom] Revoke the user's one time purchase benefits ---
   /**
    * Complete the user's benefit revoke based on your business logic.
-   * We recommend defining benefits in the `benefitsJsonb` field within your pricing plans (accessible in the dashboard at /dashboard/prices). This code revokes the user's benefits based on those defined benefits.
+   * We recommend defining benefits in the `benefitsJsonb` field within your pricing plans (accessible in the dashboard at /dashboard/admin/prices). This code revokes the user's benefits based on those defined benefits.
    * The following code provides examples using `oneTimeCredits`.  If you need to revoke other benefits, please modify the code below based on your specific business logic.
    * 
    * 根据你的业务逻辑，取消退款用户的付费权益。
-   * 我们建议在定价方案的 `benefitsJsonb` 字段中（可在仪表板的 /dashboard/prices 访问）定义权益。此代码会根据定义的权益，取消退款用户的付费权益。
+   * 我们建议在定价方案的 `benefitsJsonb` 字段中（可在仪表板的 /dashboard/admin/prices 访问）定义权益。此代码会根据定义的权益，取消退款用户的付费权益。
    * 以下代码以 `oneTimeCredits` 为例。如果你需要取消其他权益，请根据你的具体业务逻辑修改以下代码。
    * 
    * お客様のビジネスロジックに基づいて、ユーザーの特典を取消してください。
-   * 特典は、料金プランの `benefitsJsonb` フィールド（ダッシュボードの /dashboard/prices でアクセス可能）で定義することをお勧めします。このコードは、定義された特典に基づいて、ユーザーの特典を取消します。
+   * 特典は、料金プランの `benefitsJsonb` フィールド（ダッシュボードの /dashboard/admin/prices でアクセス可能）で定義することをお勧めします。このコードは、定義された特典に基づいて、ユーザーの特典を取消します。
    * 以下のコードは、`oneTimeCredits` を使用した例です。他の特典を取消する必要がある場合は、お客様のビジネスロジックに従って、以下のコードを修正してください。
    */
   const planId = originalOrder.planId as string;
@@ -255,15 +255,15 @@ export async function upgradeSubscriptionCredits(userId: string, planId: string,
   // --- TODO: [custom] Upgrade the user's benefits ---
   /**
    * Complete the user's benefit upgrade based on your business logic.
-   * We recommend defining benefits in the `benefitsJsonb` field within your pricing plans (accessible in the dashboard at /dashboard/prices). This code upgrades the user's benefits based on those defined benefits.
+   * We recommend defining benefits in the `benefitsJsonb` field within your pricing plans (accessible in the dashboard at /dashboard/admin/prices). This code upgrades the user's benefits based on those defined benefits.
    * The following code provides an example using `monthlyCredits`.  Modify the code below according to your specific business logic if you need to upgrade other benefits.
    * 
    * 根据你的业务逻辑，为用户完成权益升级。
-   * 我们建议在定价方案的 `benefitsJsonb` 字段中（可在仪表板的 /dashboard/prices 访问）定义权益。此代码会根据定义的权益，为用户完成权益升级。
+   * 我们建议在定价方案的 `benefitsJsonb` 字段中（可在仪表板的 /dashboard/admin/prices 访问）定义权益。此代码会根据定义的权益，为用户完成权益升级。
    * 以下代码以 `monthlyCredits` 为例。如果你需要升级其他权益，请根据你的具体业务逻辑修改以下代码。
    * 
    * お客様のビジネスロジックに基づいて、ユーザーの特典アップグレードを完了させてください。
-   * 特典は、料金プランの `benefitsJsonb` フィールド（ダッシュボードの /dashboard/prices でアクセス可能）で定義することをお勧めします。このコードは、定義された特典に基づいて、ユーザーの特典をアップグレードします。
+   * 特典は、料金プランの `benefitsJsonb` フィールド（ダッシュボードの /dashboard/admin/prices でアクセス可能）で定義することをお勧めします。このコードは、定義された特典に基づいて、ユーザーの特典をアップグレードします。
    * 以下のコードは、`monthlyCredits` を使用した例です。他の特典をアップグレードする必要がある場合は、お客様のビジネスロジックに従って、以下のコードを修正してください。
    */
   try {

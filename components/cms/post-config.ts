@@ -77,9 +77,9 @@ export const POST_CONFIGS: Record<PostType, PostConfig> = {
     },
     showCoverInList: true,
     routes: {
-      list: "/dashboard/blogs",
-      create: "/dashboard/blogs/new",
-      edit: (id: string) => `/dashboard/blogs/${id}`,
+      list: "/dashboard/admin/blogs",
+      create: "/dashboard/admin/blogs/new",
+      edit: (id: string) => `/dashboard/admin/blogs/${id}`,
     },
   },
   glossary: {
@@ -96,9 +96,9 @@ export const POST_CONFIGS: Record<PostType, PostConfig> = {
     },
     showCoverInList: false,
     routes: {
-      list: "/dashboard/glossary",
-      create: "/dashboard/glossary/new",
-      edit: (id: string) => `/dashboard/glossary/${id}`,
+      list: "/dashboard/admin/glossary",
+      create: "/dashboard/admin/glossary/new",
+      edit: (id: string) => `/dashboard/admin/glossary/${id}`,
     },
   },
 };

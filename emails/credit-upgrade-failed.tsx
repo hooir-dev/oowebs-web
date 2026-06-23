@@ -62,7 +62,7 @@ const CreditUpgradeFailedEmail = ({
       <h3 style={subHeading}>Next Steps:</h3>
       <p style={list}>
         1. <strong>Verify Order:</strong> Go to the{" "}
-        <a href={`${process.env.NEXT_PUBLIC_SITE_URL}/dashboard/orders`}>
+        <a href={`${process.env.NEXT_PUBLIC_SITE_URL}/dashboard/admin/orders`}>
           Dashboard
         </a>{" "}
         to confirm the order record exists.

@@ -14,7 +14,7 @@ import { apiResponse } from "@/lib/api-response";
 //   Consider building a dashboard page that shows the user's video task history
 //   (queried from the database), so users can leave the generation page and check
 //   results later without keeping the browser open.
-//   Route suggestion: /dashboard/ai-tasks or /[locale]/(dashboard)/ai-tasks/page.tsx
+//   Route suggestion: /dashboard/admin/ai-tasks or /[locale]/(dashboard)/admin/ai-tasks/page.tsx
 //   This page queries the DB for the user's tasks sorted by createdAt DESC,
 //   shows status badges and thumbnails, and provides download links via presigned URLs.
 

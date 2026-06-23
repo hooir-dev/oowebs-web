@@ -81,42 +81,42 @@
     "AdminMenus": [
       {
         "name": "概要",
-        "href": "/dashboard/overview",
+        "href": "/dashboard/admin/overview",
         "icon": "LayoutDashboard"
       },
       {
         "name": "ユーザー管理",
-        "href": "/dashboard/users",
+        "href": "/dashboard/admin/users",
         "icon": "Users"
       },
       {
         "name": "注文管理",
-        "href": "/dashboard/orders",
+        "href": "/dashboard/admin/orders",
         "icon": "ShoppingCart"
       },
       {
         "name": "料金プラン管理",
-        "href": "/dashboard/prices",
+        "href": "/dashboard/admin/prices",
         "icon": "DollarSign"
       },
       {
         "name": "ブログ管理",
-        "href": "/dashboard/blogs",
+        "href": "/dashboard/admin/blogs",
         "icon": "Rss"
       },
       {
         "name": "用語集管理",
-        "href": "/dashboard/glossary",
+        "href": "/dashboard/admin/glossary",
         "icon": "BookOpen"
       },
       {
         "name": "R2リソース",
-        "href": "/dashboard/r2-resources",
+        "href": "/dashboard/admin/r2-resources",
         "icon": "FileBox"
       },
       {
         "name": "フィードバック",
-        "href": "/dashboard/feedbacks",
+        "href": "/dashboard/admin/feedbacks",
         "icon": "MessageSquareText"
       }
     ]

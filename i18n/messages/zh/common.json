@@ -81,42 +81,42 @@
     "AdminMenus": [
       {
         "name": "概览",
-        "href": "/dashboard/overview",
+        "href": "/dashboard/admin/overview",
         "icon": "LayoutDashboard"
       },
       {
         "name": "用户管理",
-        "href": "/dashboard/users",
+        "href": "/dashboard/admin/users",
         "icon": "Users"
       },
       {
         "name": "订单管理",
-        "href": "/dashboard/orders",
+        "href": "/dashboard/admin/orders",
         "icon": "ShoppingCart"
       },
       {
         "name": "定价管理",
-        "href": "/dashboard/prices",
+        "href": "/dashboard/admin/prices",
         "icon": "DollarSign"
       },
       {
         "name": "博客管理",
-        "href": "/dashboard/blogs",
+        "href": "/dashboard/admin/blogs",
         "icon": "Rss"
       },
       {
         "name": "术语表管理",
-        "href": "/dashboard/glossary",
+        "href": "/dashboard/admin/glossary",
         "icon": "BookOpen"
       },
       {
         "name": "R2资源管理",
-        "href": "/dashboard/r2-resources",
+        "href": "/dashboard/admin/r2-resources",
         "icon": "FileBox"
       },
       {
         "name": "用户反馈",
-        "href": "/dashboard/feedbacks",
+        "href": "/dashboard/admin/feedbacks",
         "icon": "MessageSquareText"
       }
     ]

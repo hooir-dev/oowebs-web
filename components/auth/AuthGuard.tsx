@@ -16,7 +16,7 @@ export async function AuthGuard({
     redirect("/login");
   }
 
-  // dashboard/(admin)/*
+  // dashboard/admin/*
   const userRole = (session.user as { role?: string }).role;
   if (role === "admin" && !isAdminUserRole(userRole)) {
     redirect("/dashboard");
