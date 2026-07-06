@@ -29,4 +29,4 @@ NEXTY.DEV 是一个功能丰富的全栈 SaaS 应用模板，基于 Next.js 16�
 ## 🙏 致谢
 
 - 感谢所有开源工作者和AI，这是独立开发者最好的时代。
-- 感谢 [赵纯想](https://x.com/chunxiangai) 分享的 GLB skill。
+- 感谢 [赵纯想](https://x.com/chunxiangai) 分享的 GEB skill。

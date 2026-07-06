@@ -29,4 +29,4 @@ Please refer to the [Documentation](https://nexty.dev/docs) for instructions on 
 ## 🙏 Acknowledgments
 
 - Thanks to all open-source contributors and AI — this is the best era for indie developers.
-- Thanks to [Zhao Chunxiang](https://x.com/chunxiangai) for sharing the GLB skill.
+- Thanks to [Zhao Chunxiang](https://x.com/chunxiangai) for sharing the GEB skill.

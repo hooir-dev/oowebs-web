@@ -29,4 +29,4 @@ Nexty は、Next.js 16、React 19、Supabase を使用して構築された、�
 ## 🙏 謝辞
 
 - すべてのオープンソース貢献者と AI に感謝します。インディー開発者にとって最高の時代です。
-- GLB skill を公開してくださった [赵纯想](https://x.com/chunxiangai) に感謝します。
+- GEB skill を公開してくださった [赵纯想](https://x.com/chunxiangai) に感謝します。
