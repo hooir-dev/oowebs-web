@@ -25,3 +25,8 @@ Nexty is a feature-rich, full-stack SaaS application boilerplate built with Next
 - 🖼️ **R2/S3 Storage** - Cloud storage support for media files
 
 Please refer to the [Documentation](https://nexty.dev/docs) for instructions on using the boilerplate.
+
+## 🙏 Acknowledgments
+
+- Thanks to all open-source contributors and AI — this is the best era for indie developers.
+- Thanks to [Zhao Chunxiang](https://x.com/chunxiangai) for sharing the GLB skill.

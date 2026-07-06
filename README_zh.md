@@ -1,6 +1,6 @@
-# Nexty - 现代化全栈 SaaS 模板
+# NEXTY.DEV - 现代化全栈 SaaS 模板
 
-Nexty 是一个功能丰富的全栈 SaaS 应用模板，基于 Next.js 16、React 19 和 Supabase 构建，为开发者提供了快速构建和部署 SaaS 应用的完整解决方案。
+NEXTY.DEV 是一个功能丰富的全栈 SaaS 应用模板，基于 Next.js 16、React 19 和 Supabase 构建，为开发者提供了快速构建和部署 SaaS 应用的完整解决方案。
 
 - 🚀 获取模板 👉：https://nexty.dev  
 - 🚀 Roadmap 👉: https://nexty.dev/zh/roadmap  
@@ -25,3 +25,8 @@ Nexty 是一个功能丰富的全栈 SaaS 应用模板，基于 Next.js 16、Rea
 - 🖼️ **R2/S3 存储** - 媒体文件云存储支持
 
 模板的使用请阅读[使用文档](https://nexty.dev/zh/docs)
+
+## 🙏 致谢
+
+- 感谢所有开源工作者和AI，这是独立开发者最好的时代。
+- 感谢 [赵纯想](https://x.com/chunxiangai) 分享的 GLB skill。
