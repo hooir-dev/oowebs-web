@@ -33,7 +33,7 @@ export async function generateMetadata({
 
 export default function AdminBlogsPage() {
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col flex-1 min-h-0 gap-6">
       <PostDataTable
         config={{
           postType: "blog",

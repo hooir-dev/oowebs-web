@@ -13,7 +13,7 @@ const PAGE_SIZE = 100;
 
 export default function MyOrdersPage() {
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col flex-1 min-h-0 gap-4">
       <MyOrdersDataTable columns={columns} pageSize={PAGE_SIZE} />
     </div>
   );

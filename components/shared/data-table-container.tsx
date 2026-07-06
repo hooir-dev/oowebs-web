@@ -35,7 +35,8 @@ interface DataTableContainerProps {
    */
   skeletonRowCount?: number;
   /**
-   * Max height of the table body, e.g. "calc(100vh - 280px)"
+   * Max height of the table body, e.g. "calc(100vh - 280px)".
+   * Ignored when fillAvailableSpace is true.
    */
   maxHeight?: string;
   /**
@@ -54,6 +55,11 @@ interface DataTableContainerProps {
    * Opacity of content while fetching
    */
   fetchingOpacity?: number;
+  /**
+   * When true, the table stretches to fill the remaining height of its parent
+   * and scrolls internally instead of using a fixed maxHeight.
+   */
+  fillAvailableSpace?: boolean;
 }
 
 interface LoadingStateOptions {
@@ -83,6 +89,9 @@ interface TableEmptyStateProps {
  * Provides a standardized loading experience:
  * 1. Initial load: shows a skeleton table
  * 2. Subsequent refresh: keeps data visible, lowers opacity, and shows a shimmer progress bar
+ *
+ * When `fillAvailableSpace` is true, the container uses flex layout to occupy the
+ * remaining vertical space of its parent while keeping the table body scrollable.
  */
 export function DataTableContainer({
   children,
@@ -96,17 +105,29 @@ export function DataTableContainer({
   tableClassName,
   showProgressBar = true,
   fetchingOpacity = 0.5,
+  fillAvailableSpace = false,
 }: DataTableContainerProps) {
   if (isInitialLoading) {
     return (
-      <div className={cn(className)}>
+      <div
+        className={cn(
+          fillAvailableSpace && "flex flex-col flex-1 min-h-0",
+          className
+        )}
+      >
         <TableSkeleton columnCount={columnCount} rowCount={skeletonRowCount} />
       </div>
     );
   }
 
   return (
-    <div className={cn("relative overflow-hidden rounded-md border", className)}>
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-md border",
+        fillAvailableSpace && "flex flex-col flex-1 min-h-0",
+        className
+      )}
+    >
       {showProgressBar && isFetching && hasData && (
         <div className="absolute top-0 left-0 right-0 z-30">
           <div className="h-0.5 bg-primary/20 overflow-hidden rounded-t-md">
@@ -125,9 +146,14 @@ export function DataTableContainer({
       <div
         className={cn(
           "overflow-auto [&_[data-slot=table-container]]:overflow-visible [&_[data-slot=table-header]]:bg-background [&_[data-slot=table-header]]:sticky [&_[data-slot=table-header]]:top-0 [&_[data-slot=table-header]]:z-30",
+          fillAvailableSpace
+            ? "absolute inset-0"
+            : "flex-1 min-h-0",
           tableClassName
         )}
-        style={maxHeight ? { maxHeight } : undefined}
+        style={
+          !fillAvailableSpace && maxHeight ? { maxHeight } : undefined
+        }
       >
         <div
           className={cn(

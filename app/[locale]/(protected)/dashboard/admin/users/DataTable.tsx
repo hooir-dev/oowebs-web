@@ -92,7 +92,7 @@ export function DataTable<TData, TValue>({
   });
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col flex-1 min-h-0 gap-4">
       <DataTableToolbar onRefresh={refetch} isRefreshing={isFetching}>
         <Input
           placeholder="Search by Email, Name..."
@@ -107,7 +107,7 @@ export function DataTable<TData, TValue>({
         isFetching={isFetching}
         hasData={hasData}
         columnCount={columns.length}
-        maxHeight="calc(100vh - 170px)"
+        fillAvailableSpace
       >
         <Table>
           <TableHeader>

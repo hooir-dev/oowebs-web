@@ -37,7 +37,7 @@ const PAGE_SIZE = 20;
 
 export default function AdminFeedbackPage() {
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col flex-1 min-h-0 gap-4">
       <FeedbackDataTable columns={columns} pageSize={PAGE_SIZE} />
     </div>
   );

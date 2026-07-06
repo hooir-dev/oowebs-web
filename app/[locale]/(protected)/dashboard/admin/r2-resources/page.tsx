@@ -49,8 +49,8 @@ export default function Page() {
   const r2PublicUrl = process.env.R2_PUBLIC_URL;
 
   return (
-    <div className="mt-6">
-      <Tabs defaultValue={defaultCategory}>
+    <div className="flex flex-col flex-1 min-h-0 mt-6">
+      <Tabs defaultValue={defaultCategory} className="flex flex-col flex-1 min-h-0">
         <TabsList>
           {CATEGORIES.map((cat) => (
             <TabsTrigger key={cat.prefix} value={cat.prefix}>
@@ -60,7 +60,11 @@ export default function Page() {
         </TabsList>
 
         {CATEGORIES.map((cat) => (
-          <TabsContent key={cat.prefix} value={cat.prefix} className="mt-0">
+          <TabsContent
+            key={cat.prefix}
+            value={cat.prefix}
+            className="mt-0 flex flex-col flex-1 min-h-0"
+          >
             <ImagesDataTable
               categoryPrefix={cat.prefix}
               r2PublicUrl={r2PublicUrl}

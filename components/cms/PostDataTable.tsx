@@ -98,7 +98,7 @@ export function PostDataTable<TData, TValue>({
   });
 
   return (
-    <div className="w-full space-y-4">
+    <div className="w-full flex flex-col flex-1 min-h-0 gap-4">
       <DataTableToolbar
         onRefresh={refetch}
         isRefreshing={isFetching}
@@ -127,7 +127,7 @@ export function PostDataTable<TData, TValue>({
         isFetching={isFetching}
         hasData={hasData}
         columnCount={columns.length}
-        maxHeight="calc(100vh - 170px)"
+        fillAvailableSpace
       >
         <Table>
           <TableHeader>

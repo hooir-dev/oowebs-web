@@ -100,7 +100,7 @@ export function PricesDataTable() {
   });
 
   return (
-    <div className="w-full space-y-4">
+    <div className="w-full flex flex-col flex-1 min-h-0 gap-4">
       <DataTableToolbar
         onRefresh={refetch}
         isRefreshing={isFetching}
@@ -175,7 +175,7 @@ export function PricesDataTable() {
         isFetching={isFetching}
         hasData={plans.length > 0}
         columnCount={columns.length}
-        maxHeight="calc(100vh - 280px)"
+        fillAvailableSpace
       >
         <Table>
           <TableHeader>
