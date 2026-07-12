@@ -138,6 +138,7 @@
     "fix-react2shell-next": "^1.1.2",
     "framer-motion": "^12.6.3",
     "gray-matter": "^4.0.3",
+    "hls.js": "^1.6.16",
     "input-otp": "^1.4.2",
     "js-cookie": "^3.0.5",
     "lowlight": "^3.3.0",

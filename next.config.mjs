@@ -28,6 +28,11 @@ const nextConfig = {
       process.env.NEXT_PUBLIC_OPTIMIZED_IMAGES &&
       process.env.NEXT_PUBLIC_OPTIMIZED_IMAGES === "false",
     remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "motionsites.ai",
+        pathname: "/assets/**",
+      },
       ...(process.env.R2_PUBLIC_URL
         ? [
             {

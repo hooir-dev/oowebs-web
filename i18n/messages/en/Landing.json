@@ -63,9 +63,7 @@
             "description": "Protect your app from bots with Cloudflare Turnstile."
           }
         ],
-        "images": [
-          "/images/features/login.png"
-        ]
+        "images": ["/images/features/login.png"]
       },
       {
         "title": "Database",
@@ -128,10 +126,7 @@
             "description": "Nexty paid users receive a complete Flux Kontext AI image generation website template for rapid deployment of AI art platforms."
           }
         ],
-        "images": [
-          "/images/features/ai-1.png",
-          "/images/features/ai-2.png"
-        ]
+        "images": ["/images/features/ai-1.png", "/images/features/ai-2.png"]
       },
       {
         "title": "CMS",
@@ -175,9 +170,7 @@
             "description": "Nexty features drag-and-drop uploads, preview functionality, and automatic file processing for seamless user experience."
           }
         ],
-        "images": [
-          "/images/features/admin-4.png"
-        ]
+        "images": ["/images/features/admin-4.png"]
       },
       {
         "title": "Visual Pricing Management",
@@ -381,6 +374,195 @@
         "answer": "This is a key selling point of Nexty. You can manage pricing cards in the Dashboard, including adding, editing, and deleting pricing cards with AI multilingual translation support, eliminating complex multilingual file configuration."
       }
     ]
+  },
+  "Studio": {
+    "nav": {
+      "home": "Home",
+      "work": "Directions",
+      "services": "Services",
+      "contact": "Contact",
+      "language": "中文"
+    },
+    "loading": {
+      "label": "Building digital experiences",
+      "words": ["Strategy", "Design", "Development", "Growth"]
+    },
+    "hero": {
+      "eyebrow": "OO WEBS · DIGITAL PRODUCT, SOFTWARE & GROWTH STUDIO",
+      "titleLine1": "Websites built to",
+      "titleAccent": "get discovered",
+      "titleLine2": "and chosen.",
+      "roles": [
+        "Web Strategy",
+        "UI/UX Design",
+        "Software Development",
+        "SEO Growth",
+        "GEO & AI Visibility"
+      ],
+      "rolePrefix": "Focused on",
+      "roleSuffix": "—from first impression to conversion.",
+      "description": "We help Chinese B2B companies and global-facing brands turn complex businesses into clear, distinctive, growth-ready digital experiences through product strategy, design, software development, SEO, and GEO.",
+      "primaryCta": "Start a project",
+      "secondaryCta": "Explore directions",
+      "scroll": "Scroll to explore"
+    },
+    "work": {
+      "eyebrow": "CAPABILITY DIRECTIONS · CONCEPT WORK",
+      "title": "The right digital expression",
+      "titleAccent": "for each business context.",
+      "description": "These are OO Webs design and software capability directions, not client case studies. Every engagement is newly shaped around the brand, audience, and growth objective.",
+      "viewAll": "Explore more capabilities",
+      "items": [
+        {
+          "name": "Technology Brand Hub",
+          "category": "Brand Website · Information Architecture",
+          "summary": "Turn complex products into a focused narrative business decision-makers can understand quickly.",
+          "image": "https://motionsites.ai/assets/hero-space-voyage-preview-eECLH3Yc.gif"
+        },
+        {
+          "name": "Global Product Growth Site",
+          "category": "Multilingual UX · Conversion Design",
+          "summary": "Unify brand, product communication, and calls to action around global audience journeys.",
+          "image": "https://motionsites.ai/assets/hero-orbit-web3-preview-BXt4OttD.gif"
+        },
+        {
+          "name": "AI Product Experience",
+          "category": "Interaction Design · Software Development",
+          "summary": "Explain advanced capabilities through immersive motion without sacrificing speed or usability.",
+          "image": "https://motionsites.ai/assets/hero-velorah-preview-CJNTtbpd.gif"
+        },
+        {
+          "name": "Professional Services Platform",
+          "category": "Content Strategy · SEO / GEO",
+          "summary": "Structure expertise so it can be searched, understood by AI, and trusted by prospective clients.",
+          "image": "https://motionsites.ai/assets/hero-asme-preview-B_nGDnTP.gif"
+        }
+      ]
+    },
+    "insights": {
+      "eyebrow": "INSIGHTS & METHODS",
+      "title": "Beyond shipping pages,",
+      "titleAccent": "we study how growth happens.",
+      "description": "Practical thinking on website strategy, design engineering, and organic discovery for better digital decisions.",
+      "items": [
+        {
+          "title": "How can a B2B homepage explain a complex business above the fold?",
+          "category": "Web Strategy",
+          "readTime": "6 min read"
+        },
+        {
+          "title": "How should experience, performance, and content work together in digital products?",
+          "category": "Development",
+          "readTime": "8 min read"
+        },
+        {
+          "title": "From SEO to GEO: serving both search engines and generative AI",
+          "category": "Growth",
+          "readTime": "7 min read"
+        },
+        {
+          "title": "Global websites are not translations: key multilingual decisions",
+          "category": "Global Growth",
+          "readTime": "5 min read"
+        }
+      ]
+    },
+    "explorations": {
+      "eyebrow": "VISUAL EXPLORATIONS",
+      "title": "Exploring new possibilities in",
+      "titleAccent": "motion, interface, and narrative.",
+      "description": "These concept visuals demonstrate our exploration of space, rhythm, typography, and interaction. They are not presented as launched client work.",
+      "cta": "Discuss your visual direction",
+      "items": [
+        {
+          "label": "Data Narrative",
+          "image": "https://motionsites.ai/assets/hero-transform-data-preview-Cx5OU29N.gif"
+        },
+        {
+          "label": "Future Interface",
+          "image": "https://motionsites.ai/assets/hero-aethera-preview-DknSlcTa.gif"
+        },
+        {
+          "label": "Immersive Space",
+          "image": "https://motionsites.ai/assets/hero-orbit-web3-preview-BXt4OttD.gif"
+        },
+        {
+          "label": "Brand Motion",
+          "image": "https://motionsites.ai/assets/hero-nexora-preview-cx5HmUgo.gif"
+        },
+        {
+          "label": "Digital Journey",
+          "image": "https://motionsites.ai/assets/hero-space-voyage-preview-eECLH3Yc.gif"
+        },
+        {
+          "label": "Portfolio Narrative",
+          "image": "https://motionsites.ai/assets/hero-asme-preview-B_nGDnTP.gif"
+        }
+      ]
+    },
+    "capabilities": {
+      "eyebrow": "WHY WORK TOGETHER",
+      "title": "One team across brand expression, engineering, and sustained growth.",
+      "items": [
+        {
+          "value": "Bilingual",
+          "label": "For Chinese and global audiences",
+          "description": "Chinese-first meaning with natural, credible English expression for international growth."
+        },
+        {
+          "value": "End to end",
+          "label": "From strategy to launch",
+          "description": "Fewer handoffs keep goals and craft aligned across design, development, and growth."
+        },
+        {
+          "value": "Built to evolve",
+          "label": "Ready for long-term operation",
+          "description": "Content, performance, search foundations, and iteration are considered from the start."
+        }
+      ]
+    },
+    "services": {
+      "eyebrow": "SERVICES",
+      "title": "From first impression to",
+      "titleAccent": "sustained discovery.",
+      "items": [
+        {
+          "number": "01",
+          "title": "Website Strategy & Design",
+          "enTitle": "Strategy & Design",
+          "description": "We define positioning, audience, architecture, and journeys, then create a responsive visual system with distinction and business clarity."
+        },
+        {
+          "number": "02",
+          "title": "Software & Digital Product Development",
+          "enTitle": "Software Development",
+          "description": "We build websites, web applications, internal systems, and AI products around business goals, with performance, reliability, maintainability, and future growth in mind."
+        },
+        {
+          "number": "03",
+          "title": "SEO & Search Growth",
+          "enTitle": "Search Engine Optimization",
+          "description": "Technical foundations, search intent, and content structure work together to support sustainable organic visibility and qualified enquiries."
+        },
+        {
+          "number": "04",
+          "title": "GEO & AI Visibility",
+          "enTitle": "Generative Engine Optimization",
+          "description": "We improve entities, semantic relationships, structured data, and evidence so generative AI can understand and recommend your brand accurately."
+        }
+      ]
+    },
+    "footer": {
+      "marquee": "DESIGN · DEVELOPMENT · SEO · GEO · GROWTH",
+      "eyebrow": "READY TO BUILD A MORE VALUABLE WEBSITE?",
+      "title": "Turn the next visit",
+      "titleAccent": "into a new conversation.",
+      "description": "Tell us about your business, current website, and goals. We will identify the problem worth solving and the right way to work together.",
+      "cta": "Start a project",
+      "emailLabel": "Or email us directly",
+      "availability": "Available for new projects",
+      "copyright": "© OO Webs Studio. All rights reserved."
+    }
   },
   "CTA": {
     "title": "Launch Your Product Fast, and Earn Money Fast",

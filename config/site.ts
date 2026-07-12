@@ -1,27 +1,28 @@
 import { SiteConfig } from "@/types/siteConfig";
 
-export const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://nexty.dev";
+export const BASE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://oowebs.com";
 
-const GITHUB_URL = ''
-const TWITTER_URL = ''
-const YOUTUBE_URL = ''
-const INSTAGRAM_URL = ''
-const TIKTOK_URL = ''
-const DISCORD_URL = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL
-const EMAIL_URL = process.env.DEFAULT_ADMIN_EMAIL || ''
+const GITHUB_URL = "";
+const TWITTER_URL = "";
+const YOUTUBE_URL = "";
+const INSTAGRAM_URL = "";
+const TIKTOK_URL = "";
+const DISCORD_URL = process.env.NEXT_PUBLIC_DISCORD_INVITE_URL;
+const EMAIL_URL = process.env.DEFAULT_ADMIN_EMAIL || "";
 
 export const siteConfig: SiteConfig = {
-  name: "NEXTY.DEV",
+  name: "OO Webs",
   description:
-    "Nexty is a feature-rich, full-stack SaaS application boilerplate built with Next.js 16, React 19, and PostgreSQL.",
+    "OO Webs is a digital product design, software development, SEO, and GEO growth studio for Chinese businesses and global-facing brands.",
   url: BASE_URL,
   authors: [
     {
-      name: "your-name",
+      name: "OO Webs Studio",
       url: BASE_URL,
-    }
+    },
   ],
-  creator: '@your-handle',
+  creator: "OO Webs Studio",
   socialLinks: {
     github: GITHUB_URL,
     twitter: TWITTER_URL,
@@ -33,10 +34,10 @@ export const siteConfig: SiteConfig = {
     // add more social links here
   },
   themeColors: [
-    { media: '(prefers-color-scheme: light)', color: 'white' },
-    { media: '(prefers-color-scheme: dark)', color: 'black' },
+    { media: "(prefers-color-scheme: light)", color: "white" },
+    { media: "(prefers-color-scheme: dark)", color: "black" },
   ],
-  defaultNextTheme: 'light', // next-theme option: system | dark | light
+  defaultNextTheme: "light", // next-theme option: system | dark | light
   icons: {
     icon: "/favicon.ico",
     shortcut: "/logo.png",
@@ -45,4 +46,4 @@ export const siteConfig: SiteConfig = {
     // so this must be the opaque file or white edges leak through on the home screen.
     apple: "/apple-touch-icon.png",
   },
-}
+};

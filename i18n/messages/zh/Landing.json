@@ -63,9 +63,7 @@
             "description": "使用 Cloudflare Turnstile 保护应用免受机器人攻击。"
           }
         ],
-        "images": [
-          "/images/features/login.png"
-        ]
+        "images": ["/images/features/login.png"]
       },
       {
         "title": "数据库",
@@ -128,10 +126,7 @@
             "description": "Nexty 付费用户可获得完整的 Flux Kontext AI 图像生成网站模板，用于快速部署 AI 艺术平台。"
           }
         ],
-        "images": [
-          "/images/features/ai-1.png",
-          "/images/features/ai-2.png"
-        ]
+        "images": ["/images/features/ai-1.png", "/images/features/ai-2.png"]
       },
       {
         "title": "CMS",
@@ -175,9 +170,7 @@
             "description": "Nexty 支持拖拽上传、预览功能和自动文件处理，提供无缝的用户体验。"
           }
         ],
-        "images": [
-          "/images/features/admin-4.png"
-        ]
+        "images": ["/images/features/admin-4.png"]
       },
       {
         "title": "可视化定价管理",
@@ -381,6 +374,195 @@
         "answer": "这是 Nexty 的一个关键卖点。您可以在后台管理定价卡片，包括添加、编辑和删除定价卡片，支持 AI 多语言翻译，消除复杂的多语言文件配置。"
       }
     ]
+  },
+  "Studio": {
+    "nav": {
+      "home": "首页",
+      "work": "能力方向",
+      "services": "服务",
+      "contact": "联系",
+      "language": "EN"
+    },
+    "loading": {
+      "label": "正在构建数字体验",
+      "words": ["策略", "设计", "开发", "增长"]
+    },
+    "hero": {
+      "eyebrow": "OO WEBS · 数字产品设计、软件开发与增长工作室",
+      "titleLine1": "打造让品牌",
+      "titleAccent": "被看见",
+      "titleLine2": "也被选择的网站。",
+      "roles": [
+        "网站策略",
+        "UI/UX 设计",
+        "软件产品开发",
+        "SEO 搜索增长",
+        "GEO 智能增长"
+      ],
+      "rolePrefix": "专注",
+      "roleSuffix": "，从认知到转化贯穿始终。",
+      "description": "我们为中国 B2B 企业与出海品牌提供数字产品策略、设计、软件开发、SEO 与 GEO 服务，把复杂业务转化为清晰、有辨识度、可持续增长的数字体验。",
+      "primaryCta": "发起项目咨询",
+      "secondaryCta": "查看能力方向",
+      "scroll": "向下探索"
+    },
+    "work": {
+      "eyebrow": "能力方向 · 概念展示",
+      "title": "为不同商业场景，",
+      "titleAccent": "设计恰当的数字表达。",
+      "description": "以下内容是 OO Webs 的设计与软件开发能力方向，并非真实客户案例；每个正式项目都会基于品牌、用户与增长目标重新定义。",
+      "viewAll": "探索更多能力",
+      "items": [
+        {
+          "name": "科技品牌数字总部",
+          "category": "品牌官网 · 信息架构",
+          "summary": "用清晰叙事承载复杂产品，让决策者更快理解业务价值。",
+          "image": "https://motionsites.ai/assets/hero-space-voyage-preview-eECLH3Yc.gif"
+        },
+        {
+          "name": "出海产品增长站",
+          "category": "多语言体验 · 转化设计",
+          "summary": "围绕海外用户认知路径，统一品牌表达、产品沟通与行动入口。",
+          "image": "https://motionsites.ai/assets/hero-orbit-web3-preview-BXt4OttD.gif"
+        },
+        {
+          "name": "AI 产品体验官网",
+          "category": "交互设计 · 软件开发",
+          "summary": "以沉浸式动效解释产品能力，同时兼顾速度、易用性与维护效率。",
+          "image": "https://motionsites.ai/assets/hero-velorah-preview-CJNTtbpd.gif"
+        },
+        {
+          "name": "专业服务获客网站",
+          "category": "内容策略 · SEO / GEO",
+          "summary": "把专业知识组织成可搜索、可被 AI 理解，也能建立信任的内容体系。",
+          "image": "https://motionsites.ai/assets/hero-asme-preview-B_nGDnTP.gif"
+        }
+      ]
+    },
+    "insights": {
+      "eyebrow": "观察与方法",
+      "title": "不只交付页面，",
+      "titleAccent": "也思考增长如何发生。",
+      "description": "分享关于网站策略、设计工程与搜索增长的方法，帮助团队作出更清晰的数字决策。",
+      "items": [
+        {
+          "title": "B2B 官网如何在第一屏讲清复杂业务？",
+          "category": "网站策略",
+          "readTime": "约 6 分钟"
+        },
+        {
+          "title": "软件产品的体验、性能与内容如何协同？",
+          "category": "开发实践",
+          "readTime": "约 8 分钟"
+        },
+        {
+          "title": "从 SEO 到 GEO：品牌如何同时服务搜索与 AI？",
+          "category": "增长方法",
+          "readTime": "约 7 分钟"
+        },
+        {
+          "title": "出海网站不是翻译：多语言体验的关键决策",
+          "category": "出海增长",
+          "readTime": "约 5 分钟"
+        }
+      ]
+    },
+    "explorations": {
+      "eyebrow": "视觉实验",
+      "title": "探索动效、界面与叙事的",
+      "titleAccent": "更多可能。",
+      "description": "这些概念画面用于展示我们对空间、节奏、排版与交互的探索，不代表已上线客户项目。",
+      "cta": "聊聊你的视觉方向",
+      "items": [
+        {
+          "label": "数据叙事",
+          "image": "https://motionsites.ai/assets/hero-transform-data-preview-Cx5OU29N.gif"
+        },
+        {
+          "label": "未来界面",
+          "image": "https://motionsites.ai/assets/hero-aethera-preview-DknSlcTa.gif"
+        },
+        {
+          "label": "沉浸空间",
+          "image": "https://motionsites.ai/assets/hero-orbit-web3-preview-BXt4OttD.gif"
+        },
+        {
+          "label": "品牌动效",
+          "image": "https://motionsites.ai/assets/hero-nexora-preview-cx5HmUgo.gif"
+        },
+        {
+          "label": "数字旅程",
+          "image": "https://motionsites.ai/assets/hero-space-voyage-preview-eECLH3Yc.gif"
+        },
+        {
+          "label": "作品叙事",
+          "image": "https://motionsites.ai/assets/hero-asme-preview-B_nGDnTP.gif"
+        }
+      ]
+    },
+    "capabilities": {
+      "eyebrow": "合作价值",
+      "title": "同一个团队，贯穿品牌表达、工程实现与持续增长。",
+      "items": [
+        {
+          "value": "中英双语",
+          "label": "面向中国与全球用户",
+          "description": "中文语义优先，同时为出海场景建立自然、可信的英文表达。"
+        },
+        {
+          "value": "端到端",
+          "label": "从策略到上线",
+          "description": "减少设计、开发与增长团队之间的损耗，让目标和细节保持一致。"
+        },
+        {
+          "value": "可持续",
+          "label": "为长期运营而建",
+          "description": "兼顾内容更新、性能、搜索基础与后续迭代，而不是一次性交付。"
+        }
+      ]
+    },
+    "services": {
+      "eyebrow": "服务范围",
+      "title": "从第一印象，到",
+      "titleAccent": "持续被发现。",
+      "items": [
+        {
+          "number": "01",
+          "title": "网站策略与设计",
+          "enTitle": "Strategy & Design",
+          "description": "梳理定位、受众、信息架构与转化路径，建立兼具辨识度和商业清晰度的响应式视觉系统。"
+        },
+        {
+          "number": "02",
+          "title": "软件与数字产品开发",
+          "enTitle": "Software Development",
+          "description": "根据业务目标构建网站、Web 应用、内部系统与 AI 应用，兼顾性能、稳定性、可维护性和后续扩展。"
+        },
+        {
+          "number": "03",
+          "title": "SEO 搜索增长",
+          "enTitle": "Search Engine Optimization",
+          "description": "从技术基础、搜索意图到内容结构，提升网站获得长期自然流量与有效询盘的机会。"
+        },
+        {
+          "number": "04",
+          "title": "GEO 智能增长",
+          "enTitle": "Generative Engine Optimization",
+          "description": "优化品牌实体、语义关系、结构化数据与内容证据，让生成式 AI 更准确地理解和推荐品牌。"
+        }
+      ]
+    },
+    "footer": {
+      "marquee": "DESIGN · DEVELOPMENT · SEO · GEO · GROWTH",
+      "eyebrow": "准备打造更有价值的网站？",
+      "title": "让下一次访问，",
+      "titleAccent": "成为合作的开始。",
+      "description": "告诉我们你的业务、现有网站与目标。我们会一起判断最值得解决的问题，并明确合适的合作路径。",
+      "cta": "发起项目咨询",
+      "emailLabel": "或直接发送邮件",
+      "availability": "开放新项目合作",
+      "copyright": "© OO Webs Studio. 保留所有权利。"
+    }
   },
   "CTA": {
     "title": "快速推出产品，快速赚钱",

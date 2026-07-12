@@ -145,3 +145,6 @@ dist
 .backup/
 
 docs-private/
+
+# Local agent skills and references
+.agents/
